@@ -39,6 +39,14 @@ search, links, or other app makers rather than students. Work in this order:
    on screen. Free to ask; one mid-sized creator can beat everything else
    here.
 
+**Status 2026-11-10:** #1 running (daily on IG/TikTok/YT). #2 parked: numbers
+were pulled but the sample is too small to decide. #3: r/pomodoro posted;
+r/GetStudying + r/studytips drafts in `launch-posts.md`. #4 not started.
+The 10-hour week plan written that day: Reddit posts + replies in old threads
+(~3.5h), creator outreach to 20 small study creators (~3h), comment replies +
+"make more of the winner" on video (~1.5h), one 1-hour study-with-me YouTube
+video (~1.5h), 30-min end-of-week review.
+
 **The 80% (paused, not cancelled):**
 - **More "alternative to" pages / SEO work.** New sites take 6-12 months to
   rank, and people searching "Focus Friend alternative" mostly want a phone

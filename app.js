@@ -52,6 +52,95 @@ MODES.focus = focusSecs();
 MODES.short = shortSecs();
 MODES.long  = longSecs();
 
+// ── First-visit catch ─────────────────────────────────────
+// A brand-new player's first focus session is 15 seconds, not 20+ minutes.
+// GoatCounter's funnel showed 84% of new players leaving before they ever saw
+// a catch — the whole point of the app was 20 minutes away from someone who
+// had only just clicked a link (see agent_docs/growth-audit-2026-11-29.md).
+//
+// It is a taste, not a session: it credits no sessions, minutes, history,
+// long-break cycle, session-complete event or pal XP — the same reason
+// build.js refuses TEST_FOCUS_SECS, a seconds-long run crediting a full
+// focusMins corrupts every stat. The catch itself is real and is kept.
+//
+// "Brand-new" is the same test signup.js's funnel uses: none of the stats a
+// played session leaves behind. pm_funnel is deliberately NOT part of it, so a
+// visitor who arrived before, left without finishing anything, and came back
+// still gets the short one. pm_first_catch_done stops it repeating. The player
+// still presses START (no autostart, ever).
+const FIRST_CATCH_SECS = 10;
+const FIRST_CATCH_KEY  = 'pm_first_catch_done';
+let firstCatchTrial = (() => {
+  try {
+    if (localStorage.getItem(FIRST_CATCH_KEY)) return false;
+    // signup.js's four keys, plus a companion or player XP: either means this
+    // browser has caught something, whatever the totals say (a save-code
+    // restore, or an old save from before the totals existed).
+    return !['pm_total_sessions', 'pm_total_catches', 'pm_history', 'pm_caught',
+             'pm_active', 'pm_level', 'pm_exp']
+      .some(k => localStorage.getItem(k) !== null);
+  } catch (e) { return false; }   // no storage: play it the normal way
+})();
+if (firstCatchTrial) MODES.focus = FIRST_CATCH_SECS;
+
+// `done` = the short session ran to the end. A player who drags the steppers
+// to a real length has opted out for this visit only, and is offered it again
+// next time — they still haven't seen a catch.
+function endFirstCatchTrial(done) {
+  firstCatchTrial = false;
+  MODES.focus = focusSecs();
+  if (done) { try { localStorage.setItem(FIRST_CATCH_KEY, '1'); } catch (e) {} }
+}
+
+// ── First-catch guide: the ring ───────────────────────────
+// A blinking amber frame around the one button a first-time player should
+// press next: START here, then CATCH! and NEXT (game.js). It is a fixed div
+// on <body> that follows the button's rect, not a style on the button,
+// because every .pxb wrapper carries a clip-path that throws away anything
+// drawn outside it (outline, box-shadow, drop-shadow — see style-v3.css), and
+// growing the wrapper's padding would shift the layout. A rect of zero (its
+// screen hidden) hides the ring, so it never floats over another screen.
+// Only ever runs during the first catch, so the per-frame rect read is moot.
+const FirstCatchRing = (() => {
+  let el = null, target = null, raf = 0;
+  function place() {
+    raf = 0;
+    if (!target) return;
+    const r = target.getBoundingClientRect();
+    if (!r.width || !r.height) {
+      el.style.display = 'none';
+    } else {
+      el.style.display = '';
+      el.style.left   = (r.left - 8) + 'px';
+      el.style.top    = (r.top  - 8) + 'px';
+      el.style.width  = (r.width  + 16) + 'px';
+      el.style.height = (r.height + 16) + 'px';
+    }
+    raf = requestAnimationFrame(place);
+  }
+  return {
+    // Rings the button's .pxb wrapper when it has one, so the frame clears
+    // the cast shadow too rather than cutting through it.
+    show(btn) {
+      if (!btn) return;
+      if (!el) {
+        el = document.createElement('div');
+        el.className = 'first-catch-ring';
+        el.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(el);
+      }
+      target = btn.closest('.pxb') || btn;
+      if (!raf) place();
+    },
+    clear() {
+      target = null;
+      if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      if (el) el.style.display = 'none';
+    },
+    isOn(btn) { return !!target && !!btn && (target === btn || target.contains(btn)); },
+  };
+})();
+
 function currentModeMins() {
   return currentMode === 'focus' ? focusMins
        : currentMode === 'short' ? shortMins : longMins;
@@ -62,6 +151,7 @@ function currentModeMins() {
 function setCurrentModeMins(val) {
   if (isNaN(val)) return;
   if (currentMode === 'focus') {
+    if (firstCatchTrial) endFirstCatchTrial(false);
     focusMins   = clampMins(val, MIN_FOCUS, MAX_FOCUS);
     MODES.focus = focusSecs();
     localStorage.setItem('pm_focus_mins', focusMins);
@@ -159,7 +249,8 @@ const MODE_LABELS = { focus: T('FOCUS SESSION'), short: T('SHORT BREAK'), long: 
 // short name. The breaks are short enough already and keep their full names.
 const MODE_LABELS_NARROW = { ...MODE_LABELS, focus: T('FOCUS') };
 const narrowLabels = window.matchMedia('(max-width: 479px)');
-const modeLabel = mode => (narrowLabels.matches ? MODE_LABELS_NARROW : MODE_LABELS)[mode];
+const modeLabel = mode => (mode === 'focus' && firstCatchTrial) ? T('FIRST CATCH')
+  : (narrowLabels.matches ? MODE_LABELS_NARROW : MODE_LABELS)[mode];
 
 // Rotating a phone or resizing a desktop window across the breakpoint has to
 // move the label without going through setMode(), which would reset a running
@@ -389,6 +480,36 @@ function updateButtonStates() {
   btnStart.classList.toggle('btn-timer-start', !running);
   btnStart.classList.toggle('btn-timer-pause', running);
   btnReset.disabled = isIdle;
+  refreshFirstCatchGuide();
+}
+
+// The timer-screen half of the first-catch guide: the caption over the empty
+// companion box and the ring on START. updateButtonStates calls it, which is
+// every place the clock starts, pauses, resets or changes mode. The encounter
+// half (CATCH!, NEXT, the note on the info card) lives in game.js.
+function refreshFirstCatchGuide() {
+  const ringStart = firstCatchTrial && !running && currentMode === 'focus';
+  if (ringStart) FirstCatchRing.show(btnStart);
+  // Only take down a ring this screen put up — game.js owns the others.
+  else if (FirstCatchRing.isOn(btnStart)) FirstCatchRing.clear();
+  // The caption only ever shows in the empty companion box, so with a
+  // companion there is nothing to touch (and updateCompanionDisplay is not
+  // cheap enough to run on every button-state change).
+  let hasPal = false;
+  try { hasPal = !!localStorage.getItem('pm_active'); } catch (e) {}
+  const nameEl = document.getElementById('companion-name');
+  if (!hasPal && nameEl) {
+    const hint = firstCatchHint();
+    if (nameEl.textContent !== hint) nameEl.textContent = hint;
+    nameEl.classList.toggle('is-prompt', !!hint);
+  }
+}
+
+function firstCatchHint() {
+  if (!firstCatchTrial) return '';
+  return (running && currentMode === 'focus')
+    ? T('STAY FOCUSED... A WILD MON IS COMING')
+    : T('CATCH YOUR STARTER MON');
 }
 
 function setMode(mode) {
@@ -482,6 +603,21 @@ function onSessionEnd() {
   updateBackground();
   updateButtonStates();
 
+  if (currentMode === 'focus' && firstCatchTrial) {
+    // Marked done before the encounter opens: a reload mid-encounter re-opens
+    // the mon from pm_pending_encounter and must not offer the 10s again.
+    endFirstCatchTrial(true);
+    syncModeLabels();
+    refreshFirstCatchGuide();   // takes the ring off START, clears the caption
+    NextSession.suggested = 'focus';
+    CompanionCanvas.stop();
+    // focusMins rides along for the note on the info card ("every N-minute
+    // session..."), which game.js writes and has no other way to know.
+    EncounterScreen.start(afterEncounter('focus', { firstCatch: true }),
+      { meta: { nextMode: 'focus', firstCatch: true, focusMins } });
+    return;
+  }
+
   if (currentMode === 'focus') {
     sessionsToday++;
     try { localStorage.setItem(CYCLE_KEY, String(sessionsToday % 4)); } catch (e) {}
@@ -522,11 +658,14 @@ function onSessionEnd() {
 // What happens once a wild encounter is over: pal XP, any evolution, then the
 // next session. A function of its own so a pending encounter re-opened after a
 // reload (see the bottom of this file) finishes exactly like a live one.
-function afterEncounter(nextMode) {
+function afterEncounter(nextMode, opts) {
+  const firstCatch = !!(opts && opts.firstCatch);
   return () => {
-    // Award pal XP after encounter resolves; trigger evolution screen if needed
+    // Award pal XP after encounter resolves; trigger evolution screen if needed.
+    // Not for the 10-second first catch: pal XP is the reward for a session,
+    // and that wasn't one (the catch it gave is the reward).
     const activeId = parseInt(localStorage.getItem('pm_active') || '0', 10);
-    const palResult = activeId ? savePalExp(activeId, 35) : null;
+    const palResult = (activeId && !firstCatch) ? savePalExp(activeId, 35) : null;
 
     // Once the encounter (and any evolution) has played out, apply whatever
     // the player chose on the info card — or, if they never saw it, the
@@ -756,7 +895,10 @@ btnStart.addEventListener('click', () => {
   // and once only — whatever the browser answers is recorded as the player's
   // choice, so START never raises it again and the checkbox takes over from
   // here. Nothing waits on the answer; the timer starts either way.
-  if (notifyUndecided()) {
+  // Not on the 10-second first catch: a permission prompt is the last thing a
+  // first-time visitor should meet, and they'll be watching the clock anyway.
+  // The next real START asks.
+  if (notifyUndecided() && !firstCatchTrial) {
     Notify.request().then(result => {
       localStorage.setItem(NOTIFY_KEY, result === 'granted' ? '1' : '0');
       syncNotifyUI();
@@ -1019,9 +1161,13 @@ function updateCompanionDisplay() {
     const metaEl = document.querySelector('.companion-meta');
     if (nameEl) {
       // No companion yet: the rotating silhouette teaser stands on its own,
-      // no caption. (The "how to catch" explainer lives in the ? popup.)
-      nameEl.textContent = '';
-      nameEl.classList.remove('is-prompt');
+      // no caption (the "how to catch" explainer lives in the ? popup) —
+      // except during the 10-second first catch, when it says what is about
+      // to happen. Same .is-prompt slot and placement the empty state was
+      // already styled for.
+      const hint = firstCatchHint();
+      nameEl.textContent = hint;
+      nameEl.classList.toggle('is-prompt', !!hint);
     }
     if (metaEl) metaEl.style.visibility = 'hidden';
     if (typeof CompanionCanvas !== 'undefined') CompanionCanvas.clearMon();
@@ -1206,8 +1352,9 @@ const spawnInfo = document.getElementById('spawn-info');
 document.getElementById('btn-spawn-help')?.addEventListener('click', () => {
   // Fill in the "how it works" line with the player's actual focus length.
   const intro = document.getElementById('spawn-info-intro');
-  if (intro) intro.textContent =
-    T('COMPLETE A {n}-MINUTE FOCUS SESSION AND A WILD POMOMON APPEARS.', { n: focusMins });
+  if (intro) intro.textContent = firstCatchTrial
+    ? T('YOUR FIRST FOCUS SESSION IS JUST 10 SECONDS. FINISH IT AND A WILD POMOMON APPEARS.')
+    : T('COMPLETE A {n}-MINUTE FOCUS SESSION AND A WILD POMOMON APPEARS.', { n: focusMins });
   spawnInfo?.classList.add('active');
 });
 document.getElementById('btn-spawn-info-close')?.addEventListener('click', () => spawnInfo?.classList.remove('active'));
@@ -1420,12 +1567,13 @@ syncModeLabels();
   const p = EncounterScreen.pending();
   if (!p) return;
   const nextMode = (p.meta && p.meta.nextMode in MODES) ? p.meta.nextMode : 'short';
+  const aeOpts = { firstCatch: !!(p.meta && p.meta.firstCatch) };
   NextSession.suggested = nextMode;
   if (p.resolved || !p.mon) {
     EncounterScreen.clearPending();
-    afterEncounter(nextMode)();
+    afterEncounter(nextMode, aeOpts)();
     return;
   }
   CompanionCanvas.stop();
-  EncounterScreen.start(afterEncounter(nextMode), { resume: p, meta: p.meta });
+  EncounterScreen.start(afterEncounter(nextMode, aeOpts), { resume: p, meta: p.meta });
 })();

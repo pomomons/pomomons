@@ -1824,6 +1824,9 @@ const EncounterScreen = (() => {
         btnCatchShare.hidden = false;
         elControls.classList.add('postcatch');
         elControls.style.opacity = '1';
+        if (st.firstCatch && !st.saveFailed && typeof FirstCatchRing !== 'undefined') {
+          FirstCatchRing.show(btnCatchNext);
+        }
 
         showDexProgress();
       }
@@ -1841,6 +1844,11 @@ const EncounterScreen = (() => {
     btnThrow.disabled = !on;
     btnFlee.disabled  = !on;
     elControls.style.opacity = on ? '1' : '0.4';
+    // First catch: ring CATCH! once it can actually be pressed (FirstCatchRing
+    // is app.js's; see the first-catch guide there).
+    if (st.firstCatch && typeof FirstCatchRing !== 'undefined') {
+      if (on) FirstCatchRing.show(btnThrow); else FirstCatchRing.clear();
+    }
   }
 
   // Fill in the tomato marker beside the mon's name. It starts as a blacked-
@@ -2039,7 +2047,16 @@ const EncounterScreen = (() => {
 
     // Every way an encounter ends (flee, NEXT, POMODEX) goes through onDone,
     // so this is the one place the pending record is erased.
-    onDone = () => { clearPending(); if (typeof doneCb === 'function') doneCb(); };
+    onDone = () => {
+      clearPending();
+      if (typeof FirstCatchRing !== 'undefined') FirstCatchRing.clear();
+      if (typeof doneCb === 'function') doneCb();
+    };
+
+    // The player's 10-second first catch (app.js). Read from meta rather than
+    // passed separately so a reload mid-encounter, which re-opens the mon from
+    // the pending record, still gets the guide.
+    st.firstCatch = !!(opts.meta && opts.meta.firstCatch);
 
     const resume = opts.resume && opts.resume.mon ? opts.resume : null;
 
@@ -2111,7 +2128,9 @@ const EncounterScreen = (() => {
       elNameTomato.classList.add('is-silhouette');
       elNameTomato.classList.remove('is-pop');
     }
-    elSub.textContent = '';
+    // First catch: say what the gold button does. elSub is empty until the
+    // catch anyway, and holds its line height either way, so nothing moves.
+    elSub.textContent = st.firstCatch ? T('PRESS CATCH! TO THROW YOUR TOMATO') : '';
     elSub.style.color = '';
     const isShiny = mon.shiny || false;
     const isDark  = mon.dark  || false;
@@ -2191,6 +2210,7 @@ const EncounterScreen = (() => {
     stopReminderCry();
     SFX.play('throw');
     enableButtons(false);
+    if (st.firstCatch) elSub.textContent = '';
 
     // Measure where the throw button sits relative to the canvas so the
     // tomato arc can originate from that screen position.
@@ -2210,6 +2230,7 @@ const EncounterScreen = (() => {
     if (p) { p.resolved = true; writePending(p); }
     if (typeof saveExp === 'function') saveExp(7);
     elSub.textContent = T('YOU FLED SAFELY.');
+    if (typeof FirstCatchRing !== 'undefined') FirstCatchRing.clear();
     close();
   }
 
@@ -2538,6 +2559,7 @@ const EncounterScreen = (() => {
   async function openMonInfo() {
     stopReminderCry();
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    if (typeof FirstCatchRing !== 'undefined') FirstCatchRing.clear();
     try {
       await MonInfoScreen.start(st.mon, onDone, { chooseNext: true });
       await afterCardAppears(document.getElementById('mon-info-overlay'));
@@ -2561,6 +2583,9 @@ const EncounterScreen = (() => {
   async function openCaughtInfo() {
     stopReminderCry();
     if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
+    // The encounter overlay stays up under the detail card, so a ring left on
+    // NEXT would float over it.
+    if (typeof FirstCatchRing !== 'undefined') FirstCatchRing.clear();
 
     // Same ordering as openMonInfo above: resolve everything this needs while
     // the encounter overlay is still up, open the destination, and only then

@@ -10,6 +10,16 @@
 - An encounter fires after every **focus session** completes (not breaks).
 - Handled in `app.js → onSessionEnd()` when `currentMode === 'focus'`.
 - Calls `EncounterScreen.start(afterEncounter(nextMode), { meta })` in `game.js`.
+- **First-visit catch (2026-11-29):** a brand-new player (no
+  `pm_first_catch_done`, none of `pm_total_sessions` / `pm_total_catches` /
+  `pm_history` / `pm_caught` / `pm_active` / `pm_level` / `pm_exp`) gets a 10-second first focus session, labelled
+  FIRST CATCH. It opens a normal encounter and the catch is kept, but it
+  credits no sessions, minutes, history, cycle, `session-complete` or pal XP.
+  `pm_first_catch_done` is set when it ends. Moving the steppers opts out for
+  that visit only. A guide walks them through it: "CATCH YOUR STARTER MON"
+  in the empty companion box (then "STAY FOCUSED..." while it runs), a
+  blinking ring on START, CATCH! and NEXT, and "PRESS CATCH! TO THROW YOUR
+  TOMATO" on the encounter. Guarded by `tools/check-first-catch.js`.
 - Every 4th completed focus session queues a long break; otherwise short break.
   The count is kept in `pm_cycle_sessions` so a reload doesn't reset it.
 - The wild mon is written to `pm_pending_encounter` when it appears and erased

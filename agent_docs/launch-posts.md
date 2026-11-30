@@ -393,6 +393,68 @@ a monster
 > small reward at the end help you start the next session, or does the novelty
 > wear off after a week?
 
+### Drafts for r/GetStudying and r/studytips (added 2026-11-10)
+
+Rules found (could not load the live rule pages, check the sidebar before
+posting): r/GetStudying mods say the sub is for study tips, not advertising;
+apps must be web-based or on an app store (we're web-based, fine); surveys and
+course promos banned; self-promo violations get permanent bans (Jan 2025 mod
+post). r/studytips rule text not found. So both drafts lead with a usable tip,
+say plainly "I made this", give one link, and ask nothing of the reader. Don't
+post the same text in both, and space them a few days apart.
+
+**r/GetStudying — Title:** What finally got me to start my second study
+session: rewarding the end instead of the start
+
+**Body:**
+
+> For a long time my problem wasn't the first session, it was the second.
+> I'd do 25 minutes, take a break, and then never come back, because finishing
+> felt exactly the same as not finishing.
+>
+> What fixed it was moving the reward to the moment a session ends, and
+> keeping it small and instant:
+>
+> - **Same tiny reward every time.** Not "a treat if I do 4 hours". Something
+>   you get the second the timer hits zero.
+> - **Make it something you collect.** A tally on paper, a sticker, a bead in
+>   a jar. Watching it grow pulls you into the next one more than willpower.
+> - **Pick the next task before the break.** Write it down so coming back
+>   doesn't mean deciding again.
+> - **Keep the break shorter than you want.** 5 minutes, phone across the room.
+>
+> Full disclosure: I liked the "collect something" part so much that I built
+> a free timer around it. When a focus session ends you catch a little pixel
+> monster, and they level up as you keep going. No account or ads:
+> https://pomomons.io
+>
+> But the tally-on-paper version works just as well. What do you all use to
+> get yourselves back after a break?
+
+**r/studytips — Title:** Tip: if you can't get back to studying after a
+break, make the end of each session give you something
+
+**Body:**
+
+> The Pomodoro method (25 min focus, 5 min break) works for me, but I used to
+> lose the whole evening at the first break. Three things changed that:
+>
+> 1. **Decide what comes next before the break starts.** One line on a sticky
+>    note. Coming back is easy when there's nothing to decide.
+> 2. **Give the end of every session a small, instant reward.** Small enough
+>    that you get it every time, like ticking a box or adding to a streak you
+>    can see.
+> 3. **Count sessions, not hours.** "4 sessions today" feels doable in a way
+>    "study 3 hours" doesn't, and it's easier to beat tomorrow.
+>
+> I'm a bit obsessed with #2, so I made a free browser timer where finishing a
+> focus session lets you catch a pixel monster for your collection. It's
+> https://pomomons.io if you want to try it (I made it, no account or ads).
+> A paper tally does the same job though.
+>
+> Does anyone else reward the end of a session, or does that feel like a
+> gimmick to you?
+
 ### Draft for r/webdev (Showoff Saturday ONLY)
 
 **Title:** Showoff Saturday: a Pomodoro timer with a creature collector bolted

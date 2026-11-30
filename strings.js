@@ -63,6 +63,12 @@ const I18N = {
     'Showing all time — tap for today': '通算の記録。タップで今日',
     'COMPLETE A {n}-MINUTE FOCUS SESSION AND A WILD POMOMON APPEARS.':
       '{n}分の集中セッションを終えると、ポモモンがあらわれます。',
+    'FIRST CATCH': 'はじめての捕獲',
+    'CATCH YOUR STARTER MON': 'さいしょの相棒をつかまえよう',
+    'STAY FOCUSED... A WILD MON IS COMING': 'そのまま集中…ポモモンがやってくる',
+    'PRESS CATCH! TO THROW YOUR TOMATO': '「つかまえる!」でトマトを投げよう',
+    'YOUR FIRST FOCUS SESSION IS JUST 10 SECONDS. FINISH IT AND A WILD POMOMON APPEARS.':
+      'さいしょの集中セッションはたった10秒。終えるとポモモンがあらわれます。',
     'LEVEL UP! LV {n}': 'レベルアップ! Lv.{n}',
     'LV {n}': 'Lv.{n}',
 

@@ -3952,6 +3952,36 @@ html::after,
   .time-adjust { top: 50%; transform: translateY(-50%); right: 8px; }
 }
 
+/* ── First-catch guide (app.js FirstCatchRing, game.js) ──────────────────
+   A blinking frame around the one button a first-time player should press.
+   It is a fixed div on <body> positioned over the button's rect, not a
+   style on the button: every .pxb wrapper's clip-path discards anything drawn
+   outside it, so an outline or box-shadow there never renders. Square
+   corners and a stepped blink to match the pixel art; no smooth glow. Under
+   prefers-reduced-motion the global rule in style.css cuts the animation to
+   one instant run, which leaves the frame steadily lit. */
+.first-catch-ring {
+  position: fixed;
+  z-index: 500;               /* above the encounter + info overlays */
+  pointer-events: none;
+  /* Cream, not gold: every button it rings is gold, and a gold frame round a
+     gold slab read as part of the button rather than a pointer to it. */
+  border: 4px solid var(--cream);
+  box-shadow: 0 0 0 2px var(--outline), inset 0 0 0 2px var(--outline);
+  animation: first-catch-blink 1s steps(1, end) infinite;
+}
+@keyframes first-catch-blink {
+  0%   { opacity: 1; }
+  50%  { opacity: .2; }
+}
+
+/* The empty-companion caption (first catch) runs one line wide, not the
+   width of the sprite stage, which wrapped even a short sentence. The LV/XP
+   row it would otherwise meet is hidden while there is no companion. */
+@media (min-width: 480px) {
+  .companion-name.is-prompt { left: -120px; right: -120px; }
+}
+
 /* ── Japanese (<html lang="ja">) ─────────────────────────────────────────
    Press Start 2P draws on an 8px grid and is legible at 8-10px. DotGothic16,
    the Japanese fallback face, draws kana and kanji on a 16px grid, so the
@@ -4002,3 +4032,6 @@ html:lang(ja) .settings-row {
     font-size: 11px;
   }
 }
+
+/* First-catch guide text, Japanese face (see the block above). */
+html:lang(ja) .companion-name.is-prompt { font-size: 14px; }

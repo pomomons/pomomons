@@ -242,6 +242,19 @@ of CSS).
   reload, and declining again just re-arms the next +5 boundary. Run it if you
   touch `pendingDeclinedEvolution`, the reoffer branches in `savePalExp` or
   `applySmootie`, or `EvolutionScreen`'s dismiss/STOP wiring.
+- `node tools/check-first-catch.js [_site]` covers the 10-second first catch
+  (app.js "First-visit catch", added 2026-11-29): a brand-new player's first
+  focus session is 10s, labelled FIRST CATCH, so they see a catch before being
+  asked for 20+ minutes. It credits no sessions, minutes, history, cycle,
+  session-complete or pal XP; the catch itself is kept. Asserts all of that,
+  that the clock is back to normal after it and after a reload, that a
+  returning player never sees it, and that the steppers opt out for one visit
+  only. It also covers the guide that walks them through it: a caption in
+  the empty companion box, a blinking ring (`FirstCatchRing`, app.js — a
+  fixed div tracking the button, because .pxb's clip-path eats any outline)
+  on START, then CATCH! and NEXT. Run it if you touch onSessionEnd,
+  afterEncounter, modeLabel, the steppers, what counts as a "new player", or
+  the encounter / info-card buttons.
 - `node tools/check-content-pages.js [_site]` renders 404.html and each prose
   page at three widths and asserts: no sideways scroll, no console errors or
   failed requests, one h1, a title/description/canonical, every same-origin
