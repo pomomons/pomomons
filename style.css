@@ -17,24 +17,29 @@
   font-display: swap;
 }
 
-/* The timer face. A community variant of Press Start 2P that squares off the
-   corners the original rounds — most visibly on the zero, which stops reading
-   as a letter O. Same metrics as the original, so it drops in at every
-   existing font-size unchanged.
-
-   Subsetted to the 14 characters the timer can draw (see
-   tools/subset-fonts.js). The full face carries 568 glyphs and these two
-   selectors use eleven of them, which was 22KB over the wire to reshape a
-   zero; the subset is 0.7KB. Font fallback is per-glyph, so anything outside
-   the subset — should the editable field ever receive it — resolves through
-   the stack to plain Press Start 2P rather than rendering blank. */
+/* The timer faces. Drawn for this app (tools/make-timer-font.py) so that one
+   font pixel is the same size on screen as one sprite pixel of the mon in the
+   companion box: .timer-time's font-size is a whole number of --sprite-px
+   (see there), and game.js keeps --sprite-px equal to the companion's sprite
+   pixel. Press Start 2P draws on an 8-pixel grid, so at the timer's size its
+   pixels came out about 3x a sprite's.
+   Two cuts on the same grid: L (digits 23 pixels tall) for laptops and
+   desktops, S (13 tall) where the sprite pixel is big next to the room the
+   clock has (phones, short landscape screens). Both share one em, so only
+   the family changes between them. Digits, colon and space only (~600 bytes
+   each); anything else falls through to Press Start 2P. */
 @font-face {
-  font-family: 'Press Start 2P SMBTLL';
-  src: url('assets/fonts/PressStart2P-SMBTLL-digits.woff2') format('woff2');
+  font-family: 'PomoDigits L';
+  src: url('assets/fonts/PomoDigits-L.woff2') format('woff2');
   font-weight: 400;
   font-style: normal;
-  /* Plain Press Start 2P is the fallback and is metrically identical, so a
-     late swap moves nothing on screen. */
+  font-display: swap;
+}
+@font-face {
+  font-family: 'PomoDigits S';
+  src: url('assets/fonts/PomoDigits-S.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
   font-display: swap;
 }
 
@@ -62,10 +67,13 @@
      is unaffected (Press Start 2P answers every Latin glyph first). See
      agent_docs/asia-plan.md. */
   --font-pixel:  'Press Start 2P', 'DotGothic16 JA', 'Courier New', 'Hiragino Sans', 'Yu Gothic', 'Noto Sans JP', 'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', 'PingFang SC', 'Microsoft YaHei', 'Noto Sans SC', monospace;
-  /* Timer only. Metrically identical to --font-pixel, so every breakpoint
-     keeps the font-size it always had. The one visible difference is the
-     squared-off zero, which is the whole reason for the swap. */
-  --font-timer:  'Press Start 2P SMBTLL', 'Press Start 2P', 'Courier New', monospace;
+  /* Timer only: the sprite-grid digits (see @font-face above). style-v3.css
+     swaps in the S cut on phones and short landscape screens. */
+  --font-timer:  'PomoDigits L', 'Press Start 2P', 'Courier New', monospace;
+  /* On-screen size of one sprite pixel on the companion canvas. game.js
+     overwrites this from the canvas's real size; 3px is roughly a laptop's
+     value, only there for the moment before it runs. */
+  --sprite-px: 3px;
   /* One knob for the timer's size. Every breakpoint still states the
      font-size it always did on .timer-display; this nudges only the digits
      inside it, so the whole ladder moves together and nothing had to be
@@ -588,7 +596,7 @@ h1.logo {
   outline: none;
   width: 2ch;
   text-align: center;
-  letter-spacing: .08em;
+  letter-spacing: 0;
   padding: 0;
   caret-color: #fff;
 }
@@ -601,14 +609,19 @@ h1.logo {
   flex: 1;
   text-align: center;
   white-space: nowrap;
-  /* See --timer-scale. Applied here rather than on .timer-display so the
-     px sizes set at each breakpoint stay readable as the sizes they are. */
-  font-size: calc(1em * var(--timer-scale));
+  /* One em of the PomoDigits faces is 28 font pixels, so this makes each
+     font pixel exactly one sprite pixel. That ties the clock's size to the
+     companion's, not to the font-size ladder on .timer-display (which still
+     sizes the fallback face and anything else in the row). The fonts carry
+     their own spacing, hence no letter-spacing. */
+  font-size: calc(var(--sprite-px) * 28);
+  letter-spacing: 0;
+  line-height: 1;
 }
 
 .timer-colon {
   display: inline-block;
-  padding: 0 4px;
+  padding: 0;
   color: var(--text);
 }
 

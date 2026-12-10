@@ -113,152 +113,134 @@
 }
 
 /* ── One pixel size for the whole skin ─────────────────────
-   Every staircase step and every screw cell is 2px.
+   --px is ONE SPRITE PIXEL: the size a mon's pixels are drawn at on the
+   companion canvas, rounded to whole device pixels so edges stay hard.
+   game.js (publishSpritePx) sets it from the canvas size; the 2px here is only
+   the fallback before that runs. Every staircase step, panel outline and rail,
+   button ring and cast shadow, and lit/shaded bevel edge is a whole number of
+   --px, so the chrome is drawn on the same pixel grid as the sprites. Write a
+   new edge as var(--px) or calc(var(--px) * n), never as a fixed px value.
+   (--sprite-px, unrounded, is what the timer digits use.)
 
    These override the base sheet's 4px --pixel-clip / --pixel-clip-sm, used by
-   the panels, buttons, badges and tiles. The corner notches keep their old
-   DEPTH (12px and 8px) — only the step size changes, so corners stay the same
-   size but are cut from more, finer blocks.
+   the panels, buttons, badges and tiles. Step counts were picked so the
+   notches stay near their old 12px / 8px depth at desktop size (--px ≈ 3).
 
    Point order is TL forwards, TR reversed, BR forwards, BL reversed, each
    mirrored on the right axes. Get that wrong and two of the four corners come
    out slashed instead of stepped. */
 :root {
-  /* 2px blocks, 6 steps per corner (12px notch) */
+  --px: 2px;
+  /* 4 steps per corner */
   --pixel-clip: polygon(
-    0 12px,
-    2px 12px,
-    2px 10px,
-    4px 10px,
-    4px 8px,
-    6px 8px,
-    6px 6px,
-    8px 6px,
-    8px 4px,
-    10px 4px,
-    10px 2px,
-    12px 2px,
-    12px 0,
-    calc(100% - 12px) 0,
-    calc(100% - 12px) 2px,
-    calc(100% - 10px) 2px,
-    calc(100% - 10px) 4px,
-    calc(100% - 8px) 4px,
-    calc(100% - 8px) 6px,
-    calc(100% - 6px) 6px,
-    calc(100% - 6px) 8px,
-    calc(100% - 4px) 8px,
-    calc(100% - 4px) 10px,
-    calc(100% - 2px) 10px,
-    calc(100% - 2px) 12px,
-    100% 12px,
-    100% calc(100% - 12px),
-    calc(100% - 2px) calc(100% - 12px),
-    calc(100% - 2px) calc(100% - 10px),
-    calc(100% - 4px) calc(100% - 10px),
-    calc(100% - 4px) calc(100% - 8px),
-    calc(100% - 6px) calc(100% - 8px),
-    calc(100% - 6px) calc(100% - 6px),
-    calc(100% - 8px) calc(100% - 6px),
-    calc(100% - 8px) calc(100% - 4px),
-    calc(100% - 10px) calc(100% - 4px),
-    calc(100% - 10px) calc(100% - 2px),
-    calc(100% - 12px) calc(100% - 2px),
-    calc(100% - 12px) 100%,
-    12px 100%,
-    12px calc(100% - 2px),
-    10px calc(100% - 2px),
-    10px calc(100% - 4px),
-    8px calc(100% - 4px),
-    8px calc(100% - 6px),
-    6px calc(100% - 6px),
-    6px calc(100% - 8px),
-    4px calc(100% - 8px),
-    4px calc(100% - 10px),
-    2px calc(100% - 10px),
-    2px calc(100% - 12px),
-    0 calc(100% - 12px)
+    0 calc(var(--px) * 4),
+    var(--px) calc(var(--px) * 4),
+    var(--px) calc(var(--px) * 3),
+    calc(var(--px) * 2) calc(var(--px) * 3),
+    calc(var(--px) * 2) calc(var(--px) * 2),
+    calc(var(--px) * 3) calc(var(--px) * 2),
+    calc(var(--px) * 3) var(--px),
+    calc(var(--px) * 4) var(--px),
+    calc(var(--px) * 4) 0,
+    calc(100% - var(--px) * 4) 0,
+    calc(100% - var(--px) * 4) var(--px),
+    calc(100% - var(--px) * 3) var(--px),
+    calc(100% - var(--px) * 3) calc(var(--px) * 2),
+    calc(100% - var(--px) * 2) calc(var(--px) * 2),
+    calc(100% - var(--px) * 2) calc(var(--px) * 3),
+    calc(100% - var(--px)) calc(var(--px) * 3),
+    calc(100% - var(--px)) calc(var(--px) * 4),
+    100% calc(var(--px) * 4),
+    100% calc(100% - var(--px) * 4),
+    calc(100% - var(--px)) calc(100% - var(--px) * 4),
+    calc(100% - var(--px)) calc(100% - var(--px) * 3),
+    calc(100% - var(--px) * 2) calc(100% - var(--px) * 3),
+    calc(100% - var(--px) * 2) calc(100% - var(--px) * 2),
+    calc(100% - var(--px) * 3) calc(100% - var(--px) * 2),
+    calc(100% - var(--px) * 3) calc(100% - var(--px)),
+    calc(100% - var(--px) * 4) calc(100% - var(--px)),
+    calc(100% - var(--px) * 4) 100%,
+    calc(var(--px) * 4) 100%,
+    calc(var(--px) * 4) calc(100% - var(--px)),
+    calc(var(--px) * 3) calc(100% - var(--px)),
+    calc(var(--px) * 3) calc(100% - var(--px) * 2),
+    calc(var(--px) * 2) calc(100% - var(--px) * 2),
+    calc(var(--px) * 2) calc(100% - var(--px) * 3),
+    var(--px) calc(100% - var(--px) * 3),
+    var(--px) calc(100% - var(--px) * 4),
+    0 calc(100% - var(--px) * 4)
   );
-  /* 2px blocks, 2 steps per corner (4px notch) — for small chips. On a 22px
-     bar an 8px notch removes a third of the height and reads as a lozenge;
-     4px keeps them square with the corners just knocked off. */
+  /* 2 steps per corner — for small chips. On a 22px bar a deep notch
+     removes a third of the height and reads as a lozenge; 2 steps keeps them square with the corners just knocked off. */
   --pixel-clip-xs: polygon(
-    0 4px,
-    2px 4px,
-    2px 2px,
-    4px 2px,
-    4px 0,
-    calc(100% - 4px) 0,
-    calc(100% - 4px) 2px,
-    calc(100% - 2px) 2px,
-    calc(100% - 2px) 4px,
-    100% 4px,
-    100% calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 4px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 4px) calc(100% - 2px),
-    calc(100% - 4px) 100%,
-    4px 100%,
-    4px calc(100% - 2px),
-    2px calc(100% - 2px),
-    2px calc(100% - 4px),
-    0 calc(100% - 4px)
+    0 calc(var(--px) * 2),
+    var(--px) calc(var(--px) * 2),
+    var(--px) var(--px),
+    calc(var(--px) * 2) var(--px),
+    calc(var(--px) * 2) 0,
+    calc(100% - var(--px) * 2) 0,
+    calc(100% - var(--px) * 2) var(--px),
+    calc(100% - var(--px)) var(--px),
+    calc(100% - var(--px)) calc(var(--px) * 2),
+    100% calc(var(--px) * 2),
+    100% calc(100% - var(--px) * 2),
+    calc(100% - var(--px)) calc(100% - var(--px) * 2),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px) * 2) calc(100% - var(--px)),
+    calc(100% - var(--px) * 2) 100%,
+    calc(var(--px) * 2) 100%,
+    calc(var(--px) * 2) calc(100% - var(--px)),
+    var(--px) calc(100% - var(--px)),
+    var(--px) calc(100% - var(--px) * 2),
+    0 calc(100% - var(--px) * 2)
   );
-  /* 2px blocks, 1 step per corner (2px notch) — for the bottom strip and its
+  /* 1 step per corner — for the bottom strip and its
      tiles, which the reference cuts almost square: just the pixel corner
      knocked off, not a staircase. */
   --pixel-clip-2xs: polygon(
-    0 2px,
-    2px 2px,
-    2px 0,
-    calc(100% - 2px) 0,
-    calc(100% - 2px) 2px,
-    100% 2px,
-    100% calc(100% - 2px),
-    calc(100% - 2px) calc(100% - 2px),
-    calc(100% - 2px) 100%,
-    2px 100%,
-    2px calc(100% - 2px),
-    0 calc(100% - 2px)
+    0 var(--px),
+    var(--px) var(--px),
+    var(--px) 0,
+    calc(100% - var(--px)) 0,
+    calc(100% - var(--px)) var(--px),
+    100% var(--px),
+    100% calc(100% - var(--px)),
+    calc(100% - var(--px)) calc(100% - var(--px)),
+    calc(100% - var(--px)) 100%,
+    var(--px) 100%,
+    var(--px) calc(100% - var(--px)),
+    0 calc(100% - var(--px))
   );
-  /* 2px blocks, 4 steps per corner (8px notch) */
+  /* 3 steps per corner */
   --pixel-clip-sm: polygon(
-    0 8px,
-    2px 8px,
-    2px 6px,
-    4px 6px,
-    4px 4px,
-    6px 4px,
-    6px 2px,
-    8px 2px,
-    8px 0,
-    calc(100% - 8px) 0,
-    calc(100% - 8px) 2px,
-    calc(100% - 6px) 2px,
-    calc(100% - 6px) 4px,
-    calc(100% - 4px) 4px,
-    calc(100% - 4px) 6px,
-    calc(100% - 2px) 6px,
-    calc(100% - 2px) 8px,
-    100% 8px,
-    100% calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 8px),
-    calc(100% - 2px) calc(100% - 6px),
-    calc(100% - 4px) calc(100% - 6px),
-    calc(100% - 4px) calc(100% - 4px),
-    calc(100% - 6px) calc(100% - 4px),
-    calc(100% - 6px) calc(100% - 2px),
-    calc(100% - 8px) calc(100% - 2px),
-    calc(100% - 8px) 100%,
-    8px 100%,
-    8px calc(100% - 2px),
-    6px calc(100% - 2px),
-    6px calc(100% - 4px),
-    4px calc(100% - 4px),
-    4px calc(100% - 6px),
-    2px calc(100% - 6px),
-    2px calc(100% - 8px),
-    0 calc(100% - 8px)
+    0 calc(var(--px) * 3),
+    var(--px) calc(var(--px) * 3),
+    var(--px) calc(var(--px) * 2),
+    calc(var(--px) * 2) calc(var(--px) * 2),
+    calc(var(--px) * 2) var(--px),
+    calc(var(--px) * 3) var(--px),
+    calc(var(--px) * 3) 0,
+    calc(100% - var(--px) * 3) 0,
+    calc(100% - var(--px) * 3) var(--px),
+    calc(100% - var(--px) * 2) var(--px),
+    calc(100% - var(--px) * 2) calc(var(--px) * 2),
+    calc(100% - var(--px)) calc(var(--px) * 2),
+    calc(100% - var(--px)) calc(var(--px) * 3),
+    100% calc(var(--px) * 3),
+    100% calc(100% - var(--px) * 3),
+    calc(100% - var(--px)) calc(100% - var(--px) * 3),
+    calc(100% - var(--px)) calc(100% - var(--px) * 2),
+    calc(100% - var(--px) * 2) calc(100% - var(--px) * 2),
+    calc(100% - var(--px) * 2) calc(100% - var(--px)),
+    calc(100% - var(--px) * 3) calc(100% - var(--px)),
+    calc(100% - var(--px) * 3) 100%,
+    calc(var(--px) * 3) 100%,
+    calc(var(--px) * 3) calc(100% - var(--px)),
+    calc(var(--px) * 2) calc(100% - var(--px)),
+    calc(var(--px) * 2) calc(100% - var(--px) * 2),
+    var(--px) calc(100% - var(--px) * 2),
+    var(--px) calc(100% - var(--px) * 3),
+    0 calc(100% - var(--px) * 3)
   );
 }
 
@@ -712,7 +694,7 @@ html::after {
    index.html to give both boxes the same three-layer split.) */
 .pxb-panel {
   background: var(--outline-t);
-  padding: 2px;
+  padding: var(--px);
 }
 
 .combined-timer-wrap { background: var(--outline-t); }
@@ -741,7 +723,7 @@ html::after {
 
 .panel-rail {
   background: var(--frame-t);
-  padding: 4px;
+  padding: var(--px);
   width: 100%;
   clip-path: var(--pixel-clip);
 }
@@ -866,7 +848,7 @@ html::after {
 .pxb,
 .pxb-audio {
   background: var(--btn-ring);
-  padding: 2px;
+  padding: var(--px);
 }
 
 /* Primary buttons: black outline all round, thicker along the bottom and
@@ -878,7 +860,7 @@ html::after {
 .pxb:has(.btn-timer-start),
 .pxb:has(.btn-timer-pause),
 .pxb:has(.btn-collection) {
-  padding: 2px 5px 5px 2px;
+  padding: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
 }
 
 /* The evolution overlay is deliberately pure black — it sits outside the
@@ -939,7 +921,7 @@ html::after {
   display: flex;
   width: 100%;
   background: var(--outline-t);
-  padding: 2px 5px 5px 2px;
+  padding: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
   clip-path: var(--pixel-clip);
 }
 
@@ -950,7 +932,7 @@ html::after {
    grid cell, so the wrapper must not stretch. */
 .btn-shadow--sm {
   width: auto;
-  padding: 2px 3px 3px 2px;
+  padding: var(--px) calc(var(--px) * 2) calc(var(--px) * 2) var(--px);
   clip-path: var(--pixel-clip-xs);
 }
 
@@ -999,8 +981,8 @@ html::after {
   background: var(--btn-dark);
   color: var(--cream);
   box-shadow:
-    inset 0 4px 0 rgba(255,255,255,.10),
-    inset 0 -4px 0 rgba(0,0,0,.22);
+    inset 0 var(--px) 0 rgba(255,255,255,.10),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.22);
 }
 
 /* Small square controls get a 3px edge — 4px on a 36px button is a stripe. */
@@ -1008,8 +990,8 @@ html::after {
 .btn-help,
 .btn-audio {
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.10),
-    inset 0 -3px 0 rgba(0,0,0,.22);
+    inset 0 var(--px) 0 rgba(255,255,255,.10),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.22);
 }
 
 .btn-timer-mode:hover,
@@ -1028,8 +1010,8 @@ html::after {
   background: #1a3a2e;
   color: rgba(244,236,216,.45);
   box-shadow:
-    inset 0 4px 0 rgba(255,255,255,.05),
-    inset 0 -4px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.05),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 
 /* Primary buttons: flat amber slab, thin lit edge on top, thin shaded edge
@@ -1047,8 +1029,8 @@ html::after {
      texture now. */
   background: var(--gold);
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.45),
-    inset 0 -3px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.45),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 
 /* START / PAUSE carry a leading ▶ / ⏸ glyph. Those fall back to a non-pixel
@@ -1152,7 +1134,7 @@ html::after {
    the strip, so it has to cover the box plus its gap, not just the content. */
 .stats-strip {
   background: var(--outline-t);
-  padding: 2px;
+  padding: var(--px);
   clip-path: var(--pixel-clip-xs);
   border-top: none;
   box-shadow: none;
@@ -1175,7 +1157,7 @@ html::after {
    than staircased, so the strip gets its own thinner, darker rail. */
 .stats-strip .panel-rail {
   background: var(--strip-rail-t);
-  padding: 2px;
+  padding: var(--px);
   clip-path: var(--pixel-clip-xs);
 }
 
@@ -1265,7 +1247,7 @@ html::after {
    nothing. */
 .stat-frame {
   background: var(--strip-rail-t);
-  padding: 2px;
+  padding: var(--px);
   clip-path: var(--pixel-clip-2xs);
 }
 
@@ -1394,7 +1376,7 @@ html::after {
    any fill level, and the fill carries the same lit top edge as the buttons. */
 .xp-frame {
   background: var(--outline);
-  padding: 2px;
+  padding: var(--px);
   clip-path: var(--pixel-clip-xs);
   flex: 0 1 auto;
 }
@@ -1414,8 +1396,8 @@ html::after {
 .exp-bar {
   background: var(--gold);
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.42),
-    inset 0 -3px 0 rgba(0,0,0,.22);
+    inset 0 var(--px) 0 rgba(255,255,255,.42),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.22);
 }
 
 /* Wordmark: POMO to cream so it sits with the new palette instead of
@@ -1512,7 +1494,7 @@ html::after {
   border: var(--border-soft);
   z-index: 200;
   overflow: hidden;
-  box-shadow: 4px 4px 0 rgba(0,0,0,.5);
+  box-shadow: var(--px) var(--px) 0 rgba(0,0,0,.5);
 }
 
 .settings-row {
@@ -1563,7 +1545,7 @@ html::after {
   width: 16px;
   height: 16px;
   margin: 0 2px;
-  border: 2px solid var(--gold);
+  border: var(--px) solid var(--gold);
   box-sizing: border-box;
   position: relative;
 }
@@ -1576,7 +1558,7 @@ html::after {
   width: 4px;
   height: 8px;
   border: solid var(--outline);
-  border-width: 0 2px 2px 0;
+  border-width: 0 var(--px) var(--px) 0;
   transform: rotate(45deg);
 }
 
@@ -1622,7 +1604,7 @@ html::after {
 .lv-frame {
   display: inline-block;
   background: var(--outline);
-  padding: 2px 2px 4px;
+  padding: var(--px) var(--px) calc(var(--px) * 2);
   clip-path: var(--pixel-clip-xs);
   margin: 0;
   flex-shrink: 0;
@@ -1648,8 +1630,8 @@ html::after {
   clip-path: var(--pixel-clip-xs);
   background: var(--gold);
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.45),
-    inset 0 -3px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.45),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 
 /* The reference's pill is a chunky slab, not a tight label — it stands about
@@ -1699,8 +1681,8 @@ html::after {
    and keep their fills exactly as they were. */
 .encounter-topbar .lv-frame > .encounter-level {
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.45),
-    inset 0 -3px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.45),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 .encounter-topbar .lv-frame > .type-badge { box-shadow: none; }
 
@@ -1946,7 +1928,7 @@ html::after {
     align-self: center;
     z-index: 1;
     margin-left: 0;
-    padding: 2px;
+    padding: var(--px);
   }
   .stats-strip .level-badge { font-size: 12px; padding: 13px 12px; }
   .stats-strip .stats-xp { grid-area: xp; margin-left: 0; }
@@ -2318,7 +2300,7 @@ html::after {
   .encounter-body { justify-content: center; padding-top: 0; }
 
   .stats-strip {
-    padding: 1px;
+    padding: var(--px);
     left:   calc(var(--bezel-gap) + var(--bezel-w) + 2px);
     right:  calc(var(--bezel-gap) + var(--bezel-w) + 2px);
     bottom: calc(var(--bezel-gap) + var(--bezel-w) + 2px);
@@ -2454,16 +2436,16 @@ html::after {
   color: var(--cream);
   clip-path: var(--pixel-clip-xs);
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.1),
-    inset 0 -3px 0 rgba(0,0,0,.22);
+    inset 0 var(--px) 0 rgba(255,255,255,.1),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.22);
 }
 
 .collection-tab--active {
   background: var(--gold);
   color: #2a1a02;
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.45),
-    inset 0 -3px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.45),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 
 /* BACK already inherits the shared secondary-button fill (.btn-ghost is in
@@ -2488,15 +2470,15 @@ html::after {
 .blender-drop,
 .smoothie-box {
   background: var(--scanlines), var(--panel-bg-strong-t);
-  border: 2px solid var(--outline-t);
-  box-shadow: inset 0 0 0 4px var(--frame-t);
+  border: var(--px) solid var(--outline-t);
+  box-shadow: inset 0 0 0 var(--px) var(--frame-t);
   border-radius: 0;
   clip-path: var(--pixel-clip-2xs);
 }
 
 .blender-drop.drag-over {
   border-color: var(--gold);
-  box-shadow: inset 0 0 0 4px rgba(229,172,53,.4);
+  box-shadow: inset 0 0 0 var(--px) rgba(229,172,53,.4);
   background: var(--scanlines), rgba(229,172,53,.28);
 }
 
@@ -2507,7 +2489,7 @@ html::after {
 .blender-drop.armed,
 .smoothie-box.armed {
   border-color: var(--gold);
-  box-shadow: inset 0 0 0 4px rgba(229,172,53,.4);
+  box-shadow: inset 0 0 0 var(--px) rgba(229,172,53,.4);
   background: var(--scanlines), rgba(229,172,53,.28);
 }
 
@@ -2726,7 +2708,7 @@ html::after {
 .blend-confirm-frame {
   display: inline-block;
   background: var(--outline);
-  padding: 2px 2px 4px;
+  padding: var(--px) var(--px) calc(var(--px) * 2);
   clip-path: var(--pixel-clip-xs);
   flex-shrink: 0;
 }
@@ -2744,8 +2726,8 @@ html::after {
   background: var(--gold);
   color: #2a1a02;
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.45),
-    inset 0 -3px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.45),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 .blend-confirm-btn:hover { filter: brightness(1.12); }
 
@@ -2755,8 +2737,8 @@ html::after {
   background: #222;
   color: var(--text);
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.14),
-    inset 0 -3px 0 rgba(0,0,0,.42);
+    inset 0 var(--px) 0 rgba(255,255,255,.14),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.42);
 }
 
 /* ── TEMP: rivets + outer border off ────────────────────────
@@ -3160,7 +3142,7 @@ html::after,
   padding: 17px 16px;
   clip-path: var(--pixel-clip-sm);
   text-transform: none;
-  box-shadow: inset 0 4px 0 rgba(0,0,0,.35);
+  box-shadow: inset 0 var(--px) 0 rgba(0,0,0,.35);
 }
 .signup-input::placeholder { color: var(--text-muted); opacity: .7; }
 .signup-input:focus { outline: 2px solid var(--gold); outline-offset: 1px; }
@@ -3174,8 +3156,8 @@ html::after,
      disturb), so the fill is set directly here — this replaces style.css's
      old inset 0 0 0 6px #000 ring + 14px gradient bands. */
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.45),
-    inset 0 -3px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.45),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 
 /* Second line: the small print by default, errors and the confirmation when
@@ -3325,8 +3307,8 @@ html::after,
   background: var(--gold);
   color: #2a1a02;
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.45),
-    inset 0 -3px 0 rgba(0,0,0,.18);
+    inset 0 var(--px) 0 rgba(255,255,255,.45),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
 }
 .btn-save-code.btn-save-code:hover { background: var(--gold); filter: brightness(1.1); }
 
@@ -3716,8 +3698,8 @@ html::after,
   color: var(--cream);
   line-height: 1;
   box-shadow:
-    inset 0 3px 0 rgba(255,255,255,.1),
-    inset 0 -3px 0 rgba(0,0,0,.22);
+    inset 0 var(--px) 0 rgba(255,255,255,.1),
+    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.22);
 }
 .collection-header .pxb .btn-ghost.btn-sm:hover,
 .pxb.mon-detail-back .btn-ghost.btn-sm:hover {
@@ -3966,8 +3948,8 @@ html::after,
   pointer-events: none;
   /* Cream, not gold: every button it rings is gold, and a gold frame round a
      gold slab read as part of the button rather than a pointer to it. */
-  border: 4px solid var(--cream);
-  box-shadow: 0 0 0 2px var(--outline), inset 0 0 0 2px var(--outline);
+  border: var(--px) solid var(--cream);
+  box-shadow: 0 0 0 var(--px) var(--outline), inset 0 0 0 var(--px) var(--outline);
   animation: first-catch-blink 1s steps(1, end) infinite;
 }
 @keyframes first-catch-blink {
@@ -4104,8 +4086,8 @@ html:lang(ja) .companion-name.is-prompt { font-size: 14px; }
   box-sizing: border-box;
   padding: 12px 10px;
   background: var(--scanlines), var(--panel-bg-strong-t);
-  border: 2px solid var(--outline-t);
-  box-shadow: inset 0 0 0 4px var(--frame-t);
+  border: var(--px) solid var(--outline-t);
+  box-shadow: inset 0 0 0 var(--px) var(--frame-t);
   clip-path: var(--pixel-clip-2xs);
 }
 
@@ -4170,7 +4152,7 @@ html:lang(ja) .companion-name.is-prompt { font-size: 14px; }
   color: rgba(223,232,226,.62); text-shadow: 2px 2px 0 rgba(0,0,0,.45);
 }
 .section-tab:hover, .section-tab[aria-current="page"] { color: #fff; }
-.section-tab[aria-current="page"] { box-shadow: inset 0 -4px 0 currentColor; }
+.section-tab[aria-current="page"] { box-shadow: inset 0 calc(-1 * var(--px)) 0 currentColor; }
 .section-tab:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
 /* The gear sits at the end of the links, not pinned to a corner. */
 .bar-right .audio-shadow { position: static; top: auto; right: auto; }
@@ -4351,4 +4333,15 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
 @media (max-width: 479px) {
   .zone-frame .blender-drop,
   .zone-frame .smoothie-box { padding: 10px 8px; }
+}
+
+/* Sprite-grid timer digits (owner's request, 2026-12-09). The faces and the
+   font-size rule are in style.css (PomoDigits, .timer-time); here the cut
+   is picked per screen and the shadow is put on the same grid: one sprite
+   pixel down and right, like a pixel of drop shadow under the art. */
+.timer-display {
+  text-shadow: var(--sprite-px) var(--sprite-px) 0 var(--outline-t);
+}
+@media (max-width: 479px), (max-height: 520px) and (orientation: landscape) {
+  :root { --font-timer: 'PomoDigits S', 'Press Start 2P', 'Courier New', monospace; }
 }

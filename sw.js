@@ -59,7 +59,8 @@ const PRECACHE_URLS = [
   'assets/icons/icon-512.png',
   // Both faces are self-hosted now, so both belong in the shell.
   'assets/fonts/PressStart2P-latin.woff2',
-  'assets/fonts/PressStart2P-SMBTLL-digits.woff2',
+  'assets/fonts/PomoDigits-L.woff2',
+  'assets/fonts/PomoDigits-S.woff2',
 ];
 
 

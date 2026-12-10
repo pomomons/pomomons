@@ -96,14 +96,23 @@ appears. Players throw a tomato to catch it and build a collection.
   Japanese face (OFL, licence file beside it), subset to the ~450 characters the
   Japanese text uses; its @font-face has a `unicode-range` limited to kana/CJK so
   English visitors never download it. The 2 MB DotGothic16-Regular.ttf and
-  DotGothic16-ja.chars.txt stay tracked and are excluded from _site. The two
-  Press Start 2P faces: PressStart2P-latin.woff2 is
-  Google's own latin subset (--font-pixel, the whole UI);
-  PressStart2P-SMBTLL-digits.woff2 is the squared-zero timer face cut down to
-  the 14 characters the clock can draw (--font-timer). The full 568-glyph
-  PressStart2P-SMBTLL.ttf stays tracked as the subsetting source but is
-  excluded from _site by build.js — regenerate with tools/subset-fonts.js if
-  the timer ever needs more characters.
+  DotGothic16-ja.chars.txt stay tracked and are excluded from _site.
+  PressStart2P-latin.woff2 is
+  Google's own latin subset (--font-pixel, the whole UI). The timer
+  (--font-timer) uses PomoDigits-L.woff2 / PomoDigits-S.woff2, drawn for this
+  app by tools/make-timer-font.py (python + fonttools) so one font pixel is one
+  sprite pixel: game.js publishes `--sprite-px` from the companion canvas's
+  real size and `.timer-time` is `font-size: calc(var(--sprite-px) * 28)`. L
+  (23px-tall digits, about the old font's size) on laptops/desktops, S (13px) on phones and short
+  landscape (last block of style-v3.css). The font-size ladder on
+  .timer-display no longer sizes the digits. The old PressStart2P-SMBTLL files
+  are unused here but still tracked.
+- Chrome on the sprite grid: game.js also publishes `--px`, the sprite pixel
+  snapped to whole device pixels. Every corner step (--pixel-clip*), panel
+  outline/rail, button ring and cast shadow, and bevel edge in style-v3.css is
+  var(--px) or calc(var(--px) * n). Write new edges that way, never as fixed
+  px. (It is only set while the timer screen's canvas has a size; before that
+  the 2px fallback in style-v3.css :root applies.)
 
 ## Reference Docs (read before working on related features)
 - agent_docs/game-mechanics.md — EXP/leveling, catch rules, shiny odds

@@ -1243,6 +1243,26 @@ const CompanionCanvas = (() => {
 
     metaEl = document.querySelector('.companion-meta');
 
+    // The timer's digits are drawn on the same pixel grid as the mon (see
+    // the PomoDigits @font-face in style.css): publish how big one sprite
+    // pixel is on screen. MON_BOX is the room a 64px mon gets, so every mon,
+    // whatever its native size, draws one sprite pixel at MON_BOX/64 canvas
+    // units. Skipped while the timer screen is hidden (width 0), so the
+    // clock keeps its last size rather than collapsing.
+    const publishSpritePx = () => {
+      const w = canvas.getBoundingClientRect().width;
+      if (!w) return;
+      const px = w / CANVAS_SIZE * MonSprite.displaySize(64, MON_BOX) / 64;
+      const root = document.documentElement.style;
+      root.setProperty('--sprite-px', px.toFixed(3) + 'px');
+      // --px: the same size snapped to whole device pixels, for the outlines
+      // and corner steps in style-v3.css (a fractional edge renders blurred).
+      const dpr = window.devicePixelRatio || 1;
+      root.setProperty('--px', (Math.max(1, Math.round(px * dpr)) / dpr).toFixed(3) + 'px');
+    };
+    publishSpritePx();
+    if (window.ResizeObserver) new ResizeObserver(publishSpritePx).observe(canvas);
+
     readTopReserve();
     // The reserve comes from a media query, so it changes on rotate/resize —
     // and so does every box the caption is positioned against.
