@@ -76,6 +76,7 @@ const I18N = {
     'BACK': 'もどる',
     'MY MONS': 'あつめたモン',
     'POMODEX': 'ポモデックス',
+    'TIMER': 'タイマー',
     'Sort by': 'ならびかえ',
     'Sort your mons': 'モンをならびかえ',
     'NEWEST': '新しい順',

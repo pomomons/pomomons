@@ -185,6 +185,16 @@
          email updates and notifications. Reuses the mute button's old wrapper
          (.audio-shadow / .pxb-audio) so it keeps that button's placement and
          its mobile top-right pin for free. -->
+    <!-- Slim top bar (UI lab "bar", option A, picked 2026-12-09): word links
+         and the gear on the right of the wordmark. MY MONS keeps the id the
+         old timer-box POMODEX button had (it opened My Mons), so app.js and the
+         check scripts find it unchanged. showScreen() moves aria-current. -->
+    <div class="bar-right">
+    <nav class="section-tabs" aria-label="Main">
+      <button type="button" class="section-tab" id="btn-go-timer" aria-current="page">TIMER</button>
+      <button type="button" class="section-tab" id="btn-go-dex">POMODEX</button>
+      <button type="button" class="section-tab" id="btn-go-mymons">MY MONS</button>
+    </nav>
     <div class="btn-shadow btn-shadow--sm audio-shadow"><div class="pxb pxb-sm pxb-audio"><button class="btn-audio" id="btn-settings" aria-label="Settings" aria-haspopup="true" aria-expanded="false">
       <!-- Pixel-art gear: 8 teeth (4 full, 4 corner) around a ring, hollow hub -->
       <svg width="20" height="20" viewBox="0 0 20 20"
@@ -226,6 +236,7 @@
         <rect x="8" y="19" width="4" height="1" fill="currentColor"/>
       </svg>
     </button></div></div>
+    </div>
     </div>
   </header>
 
@@ -286,7 +297,6 @@
             <div class="btn-shadow"><div class="pxb"><button class="btn btn-timer-dark" id="btn-reset" disabled>RESET</button></div></div>
           </div>
           <div class="pxb"><button class="btn btn-timer-start" id="btn-start"><span class="btn-ico">▶</span>START</button></div>
-          <div class="pxb"><button class="btn btn-collection" id="btn-go-mymons">POMODEX</button></div>
         </div>
       </div>
     </div></div></div>
@@ -298,15 +308,11 @@
     <!-- Header + blender toolbar pinned together while the grid scrolls -->
     <div class="mymons-top">
     <div class="collection-header">
-      <div class="pxb pxb-back"><button class="btn btn-ghost btn-sm" id="btn-back-mymons"><span class="btn-ico" aria-hidden="true">◀</span>BACK</button></div>
-      <div class="collection-tabs">
-        <button class="btn collection-tab collection-tab--count collection-tab--active" id="btn-tab-mymons" aria-current="page">MY MONS <span class="tab-count" id="mymons-tab-count"></span></button>
-        <button class="btn collection-tab" id="btn-to-dex">POMODEX</button>
-      </div>
-      <!-- Kept as a wrapper so .collection-header still has exactly three flex
-           children and its space-between layout is unchanged. The RESTORE
-           button that used to live here now sits centered at the bottom of
-           the scroll area (.mymons-restore, below). -->
+      <!-- BACK and the MY MONS / POMODEX tabs that sat here were removed
+           2026-12-09: the top bar's TIMER · POMODEX · MY MONS links do their
+           job. The save-code button took their place, centred (it used to
+           sit in its own row under the grid), with the sort on the right. -->
+      <button class="btn btn-ghost btn-sm btn-save-code" id="btn-save-code">DON'T LOSE YOUR MONS!</button>
       <div class="collection-header-end">
         <!-- Sort control. Same button-plus-fixed-dropdown pattern as the
              timer's mode picker (#btn-mode / .mode-dropdown), so it reuses
@@ -363,9 +369,6 @@
          button vanished exactly when a player with a big collection might want
          it. Out here it's a fixed row that always sits between the bottom of
          the scroll box and the stats strip. -->
-    <div class="mymons-restore">
-      <button class="btn btn-ghost btn-sm btn-save-code" id="btn-save-code">DON'T LOSE YOUR MONS!</button>
-    </div>
   </main>
 
   <!-- ── Dex Screen ─────────────────────────────────────── -->
@@ -373,11 +376,7 @@
     <!-- Header pinned while the grid scrolls — same structure as My Mons -->
     <div class="mymons-top">
     <div class="collection-header">
-      <div class="pxb pxb-back"><button class="btn btn-ghost btn-sm" id="btn-back-dex"><span class="btn-ico" aria-hidden="true">◀</span>BACK</button></div>
-      <div class="collection-tabs">
-        <button class="btn collection-tab collection-tab--count" id="btn-to-mymons">MY MONS <span class="tab-count" id="mymons-tab-count-dex"></span></button>
-        <button class="btn collection-tab collection-tab--active" id="btn-tab-dex" aria-current="page">POMODEX</button>
-      </div>
+      <!-- BACK + MY MONS / POMODEX tabs removed (see My Mons above). -->
       <span class="collection-count" id="dex-count">0 / 11</span>
     </div>
     </div>

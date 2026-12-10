@@ -565,23 +565,34 @@ const MonSprite = (() => {
   // the same `canvas * fit`, which made a 32px mon and a 64px one identical
   // in the collection grids — the place the flattening was most obvious,
   // since the cards sit side by side. Overrides scale for PNG mons.
-  function draw(canvas, mon, { scale = 1, shiny = false, dark = false, fit = null, curve = SIZE_CURVE } = {}) {
+  // floor (canvas px, optional): stand the mon on a line that far above the
+  // canvas bottom instead of centring it. Its lowest opaque row (the feet,
+  // measured by artBottomFraction) lands on the line, whatever transparent
+  // padding the sprite has below it. The collection cards use this so every
+  // mon stands on its shadow.
+  function draw(canvas, mon, { scale = 1, shiny = false, dark = false, fit = null, curve = SIZE_CURVE, floor = null } = {}) {
     const ctx = canvas.getContext('2d');
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     let drawScale = scale;
-    if (fit !== null) {
-      const spriteSrc = (shiny && !dark) ? (mon.shinySprite || mon.sprite) : mon.sprite;
-      if (spriteSrc) {
-        const img = getImage(spriteSrc);
-        if (img.complete && img.naturalWidth > 0) {
-          const frames = mon.spriteFrames || 1;
-          const srcW   = mon.spriteAxis === 'y' ? img.naturalWidth : img.naturalWidth / frames;
+    let srcW = null;
+    const spriteSrc = (shiny && !dark) ? (mon.shinySprite || mon.sprite) : mon.sprite;
+    if (spriteSrc) {
+      const img = getImage(spriteSrc);
+      if (img.complete && img.naturalWidth > 0) {
+        const frames = mon.spriteFrames || 1;
+        srcW = mon.spriteAxis === 'y' ? img.naturalWidth : img.naturalWidth / frames;
+        if (fit !== null) {
           const boxPx = Math.min(canvas.width, canvas.height) * fit;
           drawScale = displaySize(srcW, boxPx, curve) / (srcW * 3);
         }
       }
     }
-    drawOnCtx(ctx, mon, canvas.width / 2, canvas.height / 2, { scale: drawScale, shiny, dark });
+    let cy = canvas.height / 2;
+    if (floor !== null && srcW !== null) {
+      const box = srcW * 3 * drawScale;
+      cy = canvas.height - floor - box * (artBottomFraction(mon, shiny && !dark) - 0.5);
+    }
+    drawOnCtx(ctx, mon, canvas.width / 2, cy, { scale: drawScale, shiny, dark });
   }
 
   return { drawOnCtx, draw, getImage, frameCanvas, preload, preloadAll, fitScale, drawSparkle,

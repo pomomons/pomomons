@@ -20,6 +20,13 @@ function showScreen(name) {
   // The timer screen can only be measured while it's the visible one — a
   // display:none screen has no height to fit against. (See fitTimerScreen.)
   if (name === 'timer') fitTimerScreen();
+  // The top-bar links: the one for the open screen is marked current.
+  [['btn-go-timer', name === 'timer'], ['btn-go-dex', name === 'dex'], ['btn-go-mymons', name === 'mymons']].forEach(([id, on]) => {
+    const tab = document.getElementById(id);
+    if (!tab) return;
+    if (on) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+  });
+
 }
 
 // ── Timer state ───────────────────────────────────────────
@@ -1254,6 +1261,8 @@ Collection.init();
 
 // Navigation
 document.getElementById('btn-go-mymons').addEventListener('click', () => showScreen('mymons'));
+document.getElementById('btn-go-timer')?.addEventListener('click', () => showScreen('timer'));
+document.getElementById('btn-go-dex')?.addEventListener('click', () => showScreen('dex'));
 document.getElementById('btn-companion-level')?.addEventListener('click', () => {
   if (typeof Collection !== 'undefined') Collection.openActiveMonDetail();
 });
@@ -1289,10 +1298,10 @@ document.getElementById('btn-companion-level')?.addEventListener('click', () => 
   cv.addEventListener('mousemove', (e) => { cv.style.cursor = onSprite(e) ? 'pointer' : ''; });
   cv.addEventListener('mouseleave', () => { cv.style.cursor = ''; });
 })();
-document.getElementById('btn-back-mymons').addEventListener('click',  () => showScreen('timer'));
-document.getElementById('btn-back-dex').addEventListener('click',     () => showScreen('timer'));
-document.getElementById('btn-to-dex').addEventListener('click',    () => showScreen('dex'));
-document.getElementById('btn-to-mymons').addEventListener('click', () => showScreen('mymons'));
+document.getElementById('btn-back-mymons')?.addEventListener('click',  () => showScreen('timer'));
+document.getElementById('btn-back-dex')?.addEventListener('click',     () => showScreen('timer'));
+document.getElementById('btn-to-dex')?.addEventListener('click',    () => showScreen('dex'));
+document.getElementById('btn-to-mymons')?.addEventListener('click', () => showScreen('mymons'));
 // The already-active tab in each collection header (gold) still looks and
 // clicks like a button — wire it to re-assert its own screen so a click is a
 // harmless no-op instead of doing nothing at all.

@@ -4035,3 +4035,189 @@ html:lang(ja) .settings-row {
 
 /* First-catch guide text, Japanese face (see the block above). */
 html:lang(ja) .companion-name.is-prompt { font-size: 14px; }
+
+/* ── Mon cards without the boxes (My Mons + Pomodex) ─────────
+   Picked by the owner in the UI lab, 2026-12-09 (option D, "just a shadow"):
+   no box per mon. Each mon stands on a small stepped pixel shadow
+   (.mon-card-shadow, an SVG built in collection.js; MonSprite.draw's `floor`
+   puts the feet on it), drawn bigger than before. Name, LV, then any
+   SHINY / DARK / RARE word, no taste badge. Instead of a box each, one panel
+   (the BLEND box's frame) sits behind the whole grid. Hover / pal tints keep
+   the app's notched pixel corner. */
+.mon-card {
+  aspect-ratio: auto;
+  justify-content: flex-start;
+  gap: 0;
+  padding: 8px 4px 12px;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  transition: background-color .15s;
+}
+.mon-card:hover { transform: none; box-shadow: none; background: rgba(255,255,255,.07); }
+.mon-card.unseen:hover { background: none; }
+.mon-card.shiny, .mon-card.dark { border: 0; box-shadow: none; }
+.mon-card canvas {
+  position: relative; z-index: 2;
+  width: 96px;
+  transition: transform .12s steps(2, end);
+}
+.mon-card:not(.unseen):hover canvas { transform: translateY(-3px); }
+
+.mon-card-shadow {
+  position: relative; z-index: 1;
+  display: block; flex: 0 0 auto;
+  width: 48px; height: 8px;              /* 2x the 24x4 art */
+  margin-top: -5px;                      /* tucked under the feet */
+}
+.mon-card-shadow rect { fill: rgba(0,0,0,.35); }
+.mon-card.unseen .mon-card-shadow rect { fill: rgba(0,0,0,.15); }
+
+.mon-card-name {
+  margin-top: 10px;
+  color: var(--cream);
+  text-shadow: 1px 1px 0 rgba(0,0,0,.55);
+  max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.mon-card.unseen .mon-card-name { color: rgba(244,236,216,.4); text-shadow: none; }
+.mon-card-pallvl, .mon-card-rarity { margin-top: 6px; text-shadow: 1px 1px 0 rgba(0,0,0,.55); }
+.mon-card-pallvl + .mon-card-rarity { margin-top: 4px; }
+.mon-card-dexnum {
+  position: absolute; top: 8px; left: 10px;
+  font-size: 6px; color: rgba(244,236,216,.5);
+}
+
+/* The pal you have out: a soft green tint behind it and the green star. */
+.mon-card.active-companion { border: 0; box-shadow: none; background: rgba(46,204,113,.12); }
+.mon-card-active-indicator { top: 8px; left: 8px; font-size: 10px; }
+.mon-card-count { top: 8px; right: 8px; bottom: auto; }
+
+/* Blend picking pulses a glow round the (now boxless) card; smoothie target tints it. */
+#mymons-grid.picking .mon-card { border: 0; }
+.mon-card.smoothie-hover { border: 0; transform: none; background: rgba(46,204,113,.18); }
+
+.collection-grid { column-gap: 4px; row-gap: 2px; }
+
+/* One panel behind the whole grid: the BLEND box's frame. */
+#screen-mymons .mymons-scroll,
+#screen-dex .mymons-scroll {
+  box-sizing: border-box;
+  padding: 12px 10px;
+  background: var(--scanlines), var(--panel-bg-strong-t);
+  border: 2px solid var(--outline-t);
+  box-shadow: inset 0 0 0 4px var(--frame-t);
+  clip-path: var(--pixel-clip-2xs);
+}
+
+@media (min-width: 660px) {
+  .mon-card canvas { width: 112px; }
+  .mon-card-shadow { width: 72px; height: 12px; margin-top: -8px; }   /* 3x */
+  /* The scroll box no longer reaches into the screen's right padding (that
+     lined the old card columns up with the BLEND / SMOOTHIES boxes); the
+     panel's own padding leaves room for the scrollbar instead. */
+  #screen-mymons .mymons-scroll,
+  #screen-dex .mymons-scroll {
+    width: 100%; margin-right: 0;
+    padding: 14px 8px 14px 14px;
+  }
+}
+
+/* Pomodex: end the panel 12px above the stats strip on every screen size,
+   measured off --stats-reserve exactly like .mymons-restore does (strip top
+   is reserve - 8 off the viewport bottom; the screen pads 12 below):
+   (reserve - 8) - 12 + 12. The old --stats-h claw-backs left the grid 6px
+   under the strip on phones, which a panel edge makes visible. */
+#screen-dex .mymons-scroll { margin-bottom: calc(var(--stats-reserve, var(--stats-h)) - 8px); }
+
+/* ── One big START (UI lab point 03, option E) ──
+   Picked by the owner 2026-12-09. The POMODEX button that sat beside START
+   in the timer box moved to the top bar (below), so START is the only amber
+   button there and fills the row. */
+#screen-timer .timer-controls { grid-template-columns: 1fr; }
+
+/* Phones: no player LV pill or XP bar in the stats strip (owner's call,
+   2026-12-09). ALL TIME, minutes and catches stay. */
+@media (max-width: 479px) {
+  .stats-strip .stats-row > .lv-frame,
+  .stats-strip .stats-xp { display: none; }
+}
+
+/* ── Slim top bar (UI lab "bar", option A, picked 2026-12-09) ─────────
+   After the owner's design canvas: a small wordmark top-left, word links
+   (TIMER · POMODEX · MY MONS) and the gear top-right, one line, no strip.
+   The open screen's link is white and underlined; the others are dimmed.
+   Phones drop the wordmark entirely and keep just the links and the gear.
+   Selectors are doubled up (.app-header .logo-row ...) to beat the many
+   per-width wordmark sizes earlier in this sheet. */
+.app-viewport .app-header { max-width: none; padding: 18px 48px 0; align-items: stretch; }
+.app-header .logo-row {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: 16px; min-height: 48px; margin-inline: 0; position: static;
+}
+.app-header .logo-row .logo { margin: 0; justify-content: flex-start; gap: 6px; }
+.app-header .logo-row .logo-pomo,
+.app-header .logo-row .logo-mons { font-size: 24px; text-shadow: 2px 2px 0 var(--outline-t); }
+.app-header .logo-row .logo-mons { margin-left: -6px; }
+.app-header .logo-row .logo-tomato-img { height: 38px; }
+.app-header .logo-row .logo-icon { filter: drop-shadow(2px 2px 0 var(--outline-t)); }
+
+.bar-right { display: flex; align-items: center; gap: 14px; }
+.section-tabs { display: flex; align-items: center; gap: 14px; }
+.section-tab {
+  display: inline-flex; align-items: center; height: 48px; padding: 0 12px;
+  border: 0; background: none; cursor: pointer; white-space: nowrap;
+  font-family: var(--font-pixel); font-size: 14px; line-height: 1; letter-spacing: .02em;
+  color: rgba(223,232,226,.62); text-shadow: 2px 2px 0 rgba(0,0,0,.45);
+}
+.section-tab:hover, .section-tab[aria-current="page"] { color: #fff; }
+.section-tab[aria-current="page"] { box-shadow: inset 0 -4px 0 currentColor; }
+.section-tab:focus-visible { outline: 2px solid var(--cream); outline-offset: 2px; }
+/* The gear sits at the end of the links, not pinned to a corner. */
+.bar-right .audio-shadow { position: static; top: auto; right: auto; }
+
+/* The two main boxes sit a little lower under the slimmer header: extra
+   space on top of the screen's own (height-dependent) top padding. If a
+   short window runs out of room, fitTimerScreen() scales the boxes down. */
+#screen-timer > :first-child { margin-top: 28px; }
+
+@media (max-width: 679px) {
+  .app-viewport .app-header { padding: 12px 16px 0; }
+  .section-tab { height: 40px; padding: 0 6px; }
+}
+@media (max-width: 479px) {
+  .app-header .logo-row .logo { display: none; }
+  .app-header .logo-row { justify-content: flex-end; min-height: 44px; }
+  .bar-right { gap: 6px; }
+  .section-tabs { gap: 6px; margin-right: auto; }
+  .bar-right { flex: 1; }
+  .section-tab { font-size: 11px; }
+  #screen-timer > :first-child { margin-top: 12px; }
+}
+html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
+@media (max-width: 479px) { html:lang(ja) .section-tab { font-size: 14px; } }
+
+/* My Mons / Pomodex: BACK and the MY MONS / POMODEX tabs are gone from the
+   row above the grid (the top bar replaces them), so what's left (the sort
+   button on My Mons, the "0 / 30" count on the Pomodex) sits at the right
+   end of the row, over the panel's right edge. */
+.collection-header { justify-content: flex-end; }
+.collection-header-end { margin: 0; }
+
+/* My Mons: DON'T LOSE YOUR MONS! moved up into that row, centred, with the
+   sort on the right. Its old row under the grid is gone, so the My Mons box
+   now ends where the Pomodex box does (same strip-based margin as above). */
+#screen-mymons .collection-header {
+  display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center; column-gap: 8px;
+}
+#screen-mymons .collection-header > .btn-save-code { grid-column: 2; }
+#screen-mymons .collection-header > .collection-header-end { grid-column: 3; justify-self: end; }
+#screen-mymons .mymons-scroll { margin-bottom: calc(var(--stats-reserve, var(--stats-h)) - 8px); }
+/* Phones: the button and the sort don't fit side by side (the English label
+   alone is ~245px of a ~360px row), so the button gets the row, still
+   centred, and the sort sits on the right underneath it. */
+@media (max-width: 479px) {
+  #screen-mymons .collection-header { grid-template-columns: 1fr; row-gap: 8px; }
+  #screen-mymons .collection-header > .btn-save-code { grid-column: 1; justify-self: center; }
+  #screen-mymons .collection-header > .collection-header-end { grid-column: 1; }
+}

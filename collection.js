@@ -9,6 +9,9 @@ const Collection = (() => {
   // (.mon-card canvas) sets the on-screen size; this just has to be at least
   // that big so the sprite is drawn up, never squashed down.
   const CARD_CANVAS_PX = 128;
+  // Feet line in the card canvas, px above its bottom edge (MonSprite.draw
+  // floor). The shadow under it is pulled up to meet the feet in CSS.
+  const CARD_FLOOR_PX  = 2;
 
   let db                 = null;
   let blenderReady       = false;   // event listeners attached once
@@ -857,6 +860,28 @@ const Collection = (() => {
     if (document.getElementById('screen-mymons')?.classList.contains('active')) renderMyMons();
   }
 
+  // ── Internal: the small stepped pixel shadow each card mon stands on ──
+  // 24x4 art px as SVG rects (canvas drawing lives in game.js). Replaces the
+  // box each card used to have. Built once, cloned per card.
+  let shadowTpl = null;
+  function shadowEl() {
+    if (!shadowTpl) {
+      const SVG = 'http://www.w3.org/2000/svg';
+      shadowTpl = document.createElementNS(SVG, 'svg');
+      shadowTpl.setAttribute('class', 'mon-card-shadow');
+      shadowTpl.setAttribute('viewBox', '0 0 24 4');
+      shadowTpl.setAttribute('shape-rendering', 'crispEdges');
+      shadowTpl.setAttribute('aria-hidden', 'true');
+      for (const [x, y, w] of [[6, 0, 12], [2, 1, 20], [2, 2, 20], [6, 3, 12]]) {
+        const r = document.createElementNS(SVG, 'rect');
+        r.setAttribute('x', x); r.setAttribute('y', y);
+        r.setAttribute('width', w); r.setAttribute('height', 1);
+        shadowTpl.appendChild(r);
+      }
+    }
+    return shadowTpl.cloneNode(true);
+  }
+
   // ── Internal: buildCard ──────────────────────────────────────
   // catchData: null (unseen) | { count, hasShiny }
   function buildCard(mon, catchData, activeId) {
@@ -886,8 +911,9 @@ const Collection = (() => {
     const canvas  = document.createElement('canvas');
     canvas.width  = CARD_CANVAS_PX;
     canvas.height = CARD_CANVAS_PX;
-    MonSprite.draw(canvas, displayMon, { fit: 0.85, curve: MonSprite.CARD_SIZE_CURVE, shiny: catchData?.hasShiny || false });
+    MonSprite.draw(canvas, displayMon, { fit: 0.85, curve: MonSprite.CARD_SIZE_CURVE, shiny: catchData?.hasShiny || false, floor: CARD_FLOOR_PX });
     card.appendChild(canvas);
+    card.appendChild(shadowEl());
 
     // Dex number
     const dexEl = document.createElement('p');
@@ -910,9 +936,6 @@ const Collection = (() => {
       lvlEl.textContent = T('LV {n}', { n: palLevel });
       card.appendChild(lvlEl);
 
-      if (typeof makeTypeBadges === 'function' && displayMon.type) {
-        card.appendChild(makeTypeBadges(displayMon.type));
-      }
     }
 
     // Count badge (only when caught more than once)
@@ -940,9 +963,10 @@ const Collection = (() => {
     const canvas  = document.createElement('canvas');
     canvas.width  = CARD_CANVAS_PX;
     canvas.height = CARD_CANVAS_PX;
-    MonSprite.draw(canvas, mon, { fit: 0.85, curve: MonSprite.CARD_SIZE_CURVE, shiny: false });
+    MonSprite.draw(canvas, mon, { fit: 0.85, curve: MonSprite.CARD_SIZE_CURVE, shiny: false, floor: CARD_FLOOR_PX });
     if (!owned) canvas.style.filter = 'brightness(0) opacity(.18)';
     card.appendChild(canvas);
+    card.appendChild(shadowEl());
 
     const dexEl = document.createElement('p');
     dexEl.className   = 'mon-card-dexnum';
@@ -954,9 +978,8 @@ const Collection = (() => {
     nameEl.textContent = owned ? mon.name : '???';
     card.appendChild(nameEl);
 
-    if (owned && typeof makeTypeBadges === 'function' && mon.type) {
-      card.appendChild(makeTypeBadges(mon.type));
-    }
+    // No type badge on the grid tile (owner's call, 2026-12-09): the species
+    // page, one tap away, names the taste.
 
     // Caught entries open the species page (picture, type, rarity, evolution
     // path) — the same screen shown right after a catch. Not the individual
@@ -1049,30 +1072,31 @@ const Collection = (() => {
     const canvas  = document.createElement('canvas');
     canvas.width  = CARD_CANVAS_PX;
     canvas.height = CARD_CANVAS_PX;
-    MonSprite.draw(canvas, stageMon, { fit: 0.85, curve: MonSprite.CARD_SIZE_CURVE, shiny: rec.shiny || false, dark: rec.dark || false });
+    MonSprite.draw(canvas, stageMon, { fit: 0.85, curve: MonSprite.CARD_SIZE_CURVE, shiny: rec.shiny || false, dark: rec.dark || false, floor: CARD_FLOOR_PX });
     card.appendChild(canvas);
+    card.appendChild(shadowEl());
 
     const nameEl = document.createElement('p');
     nameEl.className   = 'mon-card-name';
     nameEl.textContent = rec.nickname || stageMon.name;
     card.appendChild(nameEl);
 
-    // Only rare species and shiny/dark variants get a rarity label
+    const lvlEl = document.createElement('p');
+    lvlEl.className   = 'mon-card-pallvl';
+    lvlEl.textContent = T('LV {n}', { n: palLevel });
+    card.appendChild(lvlEl);
+
+    // Only rare species and shiny/dark variants get a rarity label. It goes
+    // UNDER the level (owner's call, 2026-12-09) so every card's name and
+    // level stay on the same lines across a row.
     const rarityEl = document.createElement('p');
     rarityEl.className = 'mon-card-rarity';
     if (fillRarityLabels(rarityEl, stageMon, { shiny: rec.shiny, dark: rec.dark })) {
       card.appendChild(rarityEl);
     }
 
-    const lvlEl = document.createElement('p');
-    lvlEl.className   = 'mon-card-pallvl';
-    lvlEl.textContent = T('LV {n}', { n: palLevel });
-    card.appendChild(lvlEl);
-
-    // Type badges — listed just like on the pomodex page
-    if (typeof makeTypeBadges === 'function' && stageMon.type) {
-      card.appendChild(makeTypeBadges(stageMon.type));
-    }
+    // No type badge on the grid card (owner's call, 2026-12-09); the detail
+    // card, one tap away, names the taste.
 
     // Drag source — for blending
     card.setAttribute('draggable', 'true');
