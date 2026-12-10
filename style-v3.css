@@ -4221,3 +4221,69 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
   #screen-mymons .collection-header > .btn-save-code { grid-column: 1; justify-self: center; }
   #screen-mymons .collection-header > .collection-header-end { grid-column: 1; }
 }
+
+/* Timer screen: the companion box is 24px taller and the timer box sits 24px
+   lower (owner's request, 2026-12-10). The box's top edge stays put, so the
+   extra height pushes the timer box down by the same amount. The space goes
+   above the mon, so the grass keeps its gap to the bottom of the box. If a
+   short window runs out of room, fitTimerScreen() scales the boxes down. */
+#screen-timer .companion-stage { margin-top: 24px; }
+/* Phones cap the companion box at 329px (see the 479px tier above); raise
+   the cap by the same 24px or the extra height has nowhere to go. */
+@media (max-width: 479px) {
+  #screen-timer .companion-wrap { max-height: 353px; }
+}
+
+/* Bigger mon + grass (owner's request, 2026-12-10). The mon and the grass are
+   both sized as percentages of .companion-stage, so growing the stage scales
+   both together and keeps their relative size. The name sizes itself off the
+   canvas (sizeMonName in game.js), so it grows with them.
+   Desktop/laptop: 1.1x. Phones: 1.05x; at 1.1x the phone grass (142.83% of
+   the stage) would be wider than the box and get its sides clipped.
+   The 24px of headroom added above the mon (block above) shrinks by however
+   much taller the stage makes the box, so both boxes stay where they are. */
+@media (min-width: 480px) {
+  #companion-canvas, .companion-stage { width: 246px; height: 246px; }   /* was 224 */
+  .companion-area { padding-bottom: 55px; }   /* was 50; the grass hangs 5px lower */
+  #screen-timer .companion-stage { margin-top: 0; }
+}
+@media (min-width: 480px) and (orientation: landscape)
+   and (min-height: 521px) and (max-height: 940px) {
+  :root { --companion-stage: clamp(165px, calc(33.88vh - 72.6px), 246px); }  /* was clamp(150, 30.8vh - 66, 224) */
+  #companion-canvas, .companion-stage { width: var(--companion-stage); height: var(--companion-stage); }
+  .companion-area {
+    padding-bottom: calc(var(--companion-stage) * 0.2448 + var(--companion-lift) + 7px);
+  }
+  #screen-timer .companion-stage { margin-top: max(0px, calc(24px - var(--companion-stage) * 0.1132)); }
+}
+@media (max-width: 479px) {
+  .companion-stage { width: clamp(158px, 31.5vh, 246px); height: clamp(158px, 31.5vh, 246px); }  /* was clamp(150, 30vh, 234) */
+}
+
+/* Shorter timer box, taller companion box (owner's request, 2026-12-10).
+   The space between the clock digits and the mode / RESET row is trimmed,
+   and the companion box grows by exactly that much (--timer-trim, as extra
+   room above the mon), so the timer box's bottom edge stays where it was. */
+@media (min-width: 480px) {
+  #screen-timer .timer-display  { padding-bottom: 4px; }
+  #screen-timer .controls-group { padding-top: 6px; }
+}
+@media (max-width: 479px) {
+  #screen-timer .controls-group { margin-top: 0; padding-top: 4px; }
+}
+/* ...and the companion box takes the same amount back. */
+@media (min-width: 480px) {
+  #screen-timer .companion-stage { margin-top: 18px; }   /* 16-4 + 12-6 */
+}
+@media (min-width: 480px) and (orientation: landscape)
+   and (min-height: 521px) and (max-height: 940px) {
+  #screen-timer .companion-stage {
+    margin-top: calc(max(0px, calc(24px - var(--companion-stage) * 0.1132))
+                     + clamp(8px, calc(3.33vh - 15px), 16px) - 4px
+                     + clamp(8px, calc(1.67vh - 3.7px), 12px) - 6px);
+  }
+}
+@media (max-width: 479px) {
+  #screen-timer .companion-stage { margin-top: 36px; }        /* 24 + 12 */
+  #screen-timer .companion-wrap  { max-height: 365px; }       /* 353 + 12 */
+}
