@@ -4287,3 +4287,68 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
   #screen-timer .companion-stage { margin-top: 36px; }        /* 24 + 12 */
   #screen-timer .companion-wrap  { max-height: 365px; }       /* 353 + 12 */
 }
+
+/* ── Grid panels get the timer box's corners ──
+   Owner asked 2026-12-10. My Mons and the Pomodex grid now sit in the same
+   three-layer frame as the timer box (.pxb-panel > .panel-rail > .panel-plate
+   in index.html), so they share its 12px stepped corners, rail and screws
+   instead of the near-square --pixel-clip-2xs box drawn with a border. A
+   border can't do this: it gets sliced flat at every corner step (see the
+   note above .pxb-panel). The frame takes over the scroll box's sizing and
+   bottom margin; the scroll box inside is now just the scroller. */
+#screen-mymons .grid-frame,
+#screen-dex .grid-frame {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  margin-bottom: calc(var(--stats-reserve, var(--stats-h)) - 8px);
+}
+.grid-frame > .panel-rail { display: flex; min-height: 0; }
+.grid-frame .panel-plate { flex: 1; min-height: 0; padding: 12px 6px 12px 12px; }
+#screen-mymons .grid-frame .mymons-scroll,
+#screen-dex .grid-frame .mymons-scroll {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0 6px 0 0;
+  background: none;
+  border: 0;
+  box-shadow: none;
+  clip-path: none;
+}
+
+/* ── BLEND / SMOOTHIES get the timer box's corners too ──
+   Owner asked 2026-12-10, right after the grid panels above. Each box sits in
+   the timer's outline > rail frame (.pxb-panel.zone-frame > .panel-rail in
+   index.html) and is itself the fill, cut with the same 12px --pixel-clip.
+   #blender-drop / #smoothie-box are still the elements collection.js wires
+   up, so drag, drop and tap-to-arm are untouched. No screws: in boxes this
+   small they'd sit on the icon.
+   Padding drops by the 4px the rail now adds outside the fill, so the
+   content sits where it did and the toolbar keeps its height. */
+.zone-frame {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.zone-frame > .panel-rail { display: flex; }
+.zone-frame .blender-drop,
+.zone-frame .smoothie-box {
+  border: 0;
+  box-shadow: none;
+  clip-path: var(--pixel-clip);
+  padding: 8px 12px;
+}
+/* Drag-over / armed: the gold moves from the old border + inset ring onto
+   the frame's outline and rail; the gold fill rule above still applies. */
+.zone-frame:has(.drag-over),
+.zone-frame:has(.armed) { background: var(--gold); }
+.zone-frame:has(.drag-over) > .panel-rail,
+.zone-frame:has(.armed) > .panel-rail { background: rgba(229,172,53,.4); }
+.zone-frame .blender-drop { transition: background .15s; }
+@media (max-width: 479px) {
+  .zone-frame .blender-drop,
+  .zone-frame .smoothie-box { padding: 10px 8px; }
+}

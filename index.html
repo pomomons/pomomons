@@ -327,6 +327,9 @@
 
     <!-- Blender toolbar — docked at the top of My Mons (V1: horizontal cards) -->
     <div class="blender-zone" id="blender-zone">
+      <!-- Timer box's frame (outline > rail), for its rounded corners.
+           The id'd box inside is still the drop target / drag source. -->
+      <div class="pxb-panel zone-frame"><div class="panel-rail">
       <div class="blender-drop" id="blender-drop" aria-label="Drag a mon here to blend into a smoothie">
         <img src="assets/sprites/Blender/Blender.png" alt="" class="zone-icon-img" draggable="false">
         <div class="zone-text">
@@ -334,6 +337,8 @@
           <span class="blender-hint">DRAG A MON HERE FOR A SMOOTHIE</span>
         </div>
       </div>
+      </div></div>
+      <div class="pxb-panel zone-frame"><div class="panel-rail">
       <div class="smoothie-box" id="smoothie-box">
         <div class="zone-icon-wrap">
           <img src="assets/sprites/Smoothie/Smoothie.png" alt="" class="zone-icon-img" draggable="false">
@@ -344,6 +349,7 @@
           <span class="smoothie-hint">DRAG TO A MON FOR +1 LEVEL</span>
         </div>
       </div>
+      </div></div>
     </div>
     </div>
 
@@ -351,11 +357,15 @@
          bounded above by .mymons-top and below (via margin-bottom, see
          style-v3.css) by the fixed stats-strip footer, so cards can never
          render behind either — no reliance on sticky/opaque stacking. -->
+    <!-- Same three-layer frame as the timer box (outline > rail > plate),
+         so the grid panel gets its stepped, rounded corners. -->
+    <div class="pxb-panel grid-frame"><div class="panel-rail"><div class="panel-plate">
     <div class="mymons-scroll" tabindex="0">
     <div class="collection-grid" id="mymons-grid">
       <p class="empty-state">COMPLETE A FOCUS SESSION TO CATCH YOUR FIRST POMOMON!</p>
     </div>
     </div>
+    </div></div></div>
 
     <!-- Always opens #save-code in request-code mode (see backup.js): email
          is optional, and submitting — with or without one — builds and shows
@@ -384,9 +394,13 @@
     <!-- True scroll clip: same fix as My Mons — bounded above by .mymons-top
          and below (via margin-bottom, see style-v3.css) by the fixed
          stats-strip footer, so cards can never render behind either. -->
+    <!-- Same three-layer frame as the timer box (outline > rail > plate),
+         so the grid panel gets its stepped, rounded corners. -->
+    <div class="pxb-panel grid-frame"><div class="panel-rail"><div class="panel-plate">
     <div class="mymons-scroll" tabindex="0">
     <div class="collection-grid" id="dex-grid"></div>
     </div>
+    </div></div></div>
   </main>
 
   <!-- ── Encounter Flash (full-screen transition) ─────── -->
