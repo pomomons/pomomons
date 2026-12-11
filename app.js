@@ -216,7 +216,7 @@ function getBgTicker() {
     getBgTicker();
     try {
       const red = new Image();
-      red.src = 'assets/backgrounds/redbackground.webp';
+      red.src = 'assets/backgrounds/forest-sun-red.webp';
       window.__redBgWarm = red;               // keep a reference so it stays decoded
       if (red.decode) red.decode().catch(() => {});
     } catch (_) {}
@@ -1585,4 +1585,148 @@ syncModeLabels();
   }
   CompanionCanvas.stop();
   EncounterScreen.start(afterEncounter(nextMode, aeOpts), { resume: p, meta: p.meta });
+})();
+
+// ── Even see-through boxes (ui-lab point 01, owner's pick 2026-12-11) ──
+// Each framed box is a stack of see-through layers (outline > rail > fill).
+// Where layers overlap their alphas add up, so a box was more solid in the
+// middle than at its edge, and no colour tweak can fix that. So behind each
+// real box goes a SOLID copy of its layer stack: empty elements with the
+// same tags and classes, so every CSS rule (clips, paddings, red/green
+// colours, phone sizes) applies to them unchanged, with each layer's colour
+// forced to full strength. The copy sits in one .glass-back container and
+// CSS fades that container as one picture (--glass-panel / --glass-inner in
+// style-v3.css), so outline, rail and fill go see-through by the same amount.
+// The real layers' own fills are hidden (.glass-src); their contents stay on
+// top at full strength. Copies size themselves by layout, so they follow
+// resizes; they're rebuilt when the colours can change (body class: red/
+// green; a button's disabled state) and on resize (paddings change per
+// breakpoint).
+(() => {
+  const CHAINS = [
+    { kind: 'panel', root: '#screen-timer .companion-wrap', layers: ['.panel-rail', '.companion-area'] },
+    { kind: 'panel', root: '#screen-timer .combined-timer-wrap', layers: ['.panel-rail', '.panel-plate'] },
+    { kind: 'panel', root: '.stats-strip', layers: ['.panel-rail', '.panel-plate'] },
+    { kind: 'inner', root: '#screen-timer .btn-shadow', layers: ['.pxb', 'button'] },
+    { kind: 'inner', root: '.stats-strip .stat-frame', layers: ['.stat-item'] },
+  ];
+  const MARKS = ['glass-src', 'glass-root'];
+  const backs = [];
+  const setImp = (el, props) => { for (const k in props) el.style.setProperty(k, props[k], 'important'); };
+
+  function stackOf(chain, root) {
+    const reals = [root];
+    for (const sel of chain.layers) {
+      const next = [...reals[reals.length - 1].children]
+        .find(c => c.matches(sel) && !c.classList.contains('glass-back'));
+      if (!next) break;
+      reals.push(next);
+    }
+    return reals;
+  }
+
+  function buildOne(chain, reals) {
+    const root = reals[0];
+    if (!root.getClientRects().length) return;          // hidden on this screen size
+    const back = document.createElement('div');
+    back.className = 'glass-back';
+    back.dataset.kind = chain.kind;
+    back.setAttribute('aria-hidden', 'true');
+    back.inert = true;
+    let parent = back;
+    const copies = reals.map((real, i) => {
+      const c = document.createElement(real.tagName);
+      c.className = real.className;
+      c.classList.remove(...MARKS);
+      setImp(c, {
+        margin: '0', transition: 'none', animation: 'none', opacity: '1', transform: 'none', filter: 'none',
+        'min-width': '0', 'min-height': '0', 'max-width': 'none', 'max-height': 'none',
+        width: 'auto', height: 'auto', 'box-sizing': 'border-box', 'pointer-events': 'none',
+        display: 'flex', 'flex-direction': 'row', 'align-items': 'stretch', 'justify-content': 'flex-start',
+        position: i ? 'relative' : 'absolute', inset: i ? 'auto' : '0', flex: i ? '1 1 auto' : 'none',
+      });
+      parent.append(c);
+      parent = c;
+      return c;
+    });
+    root.append(back);   // last child, so no :first-child rule shifts
+    // Fresh elements have no previous style, so these are the settled colours
+    // for the current state, never a value halfway through a transition.
+    let paints = false;
+    for (const c of copies) {
+      const cs = getComputedStyle(c);
+      const m = cs.backgroundColor.match(/rgba?\(([^)]+)\)/);
+      if (m) {
+        const [r, g, b, a = '1'] = m[1].split(/[\s,/]+/).filter(Boolean);
+        if (parseFloat(a) > 0) { setImp(c, { 'background-color': `rgb(${r}, ${g}, ${b})` }); paints = true; }
+      }
+      if (cs.backgroundImage !== 'none') paints = true;
+    }
+    if (!paints) { back.remove(); return; }
+    if (getComputedStyle(root).position === 'static') root.style.position = 'relative';
+    root.classList.add('glass-root');
+    reals.forEach(r => r.classList.add('glass-src'));
+    backs.push(back);
+  }
+
+  // Where the mon panel and the clock panel meet (style-v3.css "one console"),
+  // each faded copy paints its share of the seam's pixel row, and two partial
+  // see-through paints come out lighter than one full one: a faint line.
+  // Nudging both panels down by the fraction puts the seam on a whole pixel.
+  // (Growing the mon panel instead doesn't work: on phones its height is capped.)
+  function snapSeam() {
+    const wrap = document.querySelector('#screen-timer .companion-wrap');
+    const below = document.querySelector('#screen-timer .combined-timer-wrap');
+    if (!wrap || !below) return;
+    wrap.style.top = below.style.top = '';
+    const bottom = wrap.getBoundingClientRect().bottom * devicePixelRatio;
+    if (Math.abs(bottom - below.getBoundingClientRect().top * devicePixelRatio) > 0.01) return;  // not joined
+    const nudge = (Math.ceil(bottom - 0.001) - bottom) / devicePixelRatio;
+    if (nudge > 0.001) {
+      for (const el of [wrap, below]) {
+        if (getComputedStyle(el).position === 'static') el.style.position = 'relative';
+        el.style.top = nudge + 'px';
+      }
+    }
+  }
+
+  function build() {
+    snapSeam();
+    backs.splice(0).forEach(b => b.remove());
+    document.querySelectorAll('.glass-src, .glass-root').forEach(el => el.classList.remove(...MARKS));
+    for (const chain of CHAINS)
+      for (const root of document.querySelectorAll(chain.root)) buildOne(chain, stackOf(chain, root));
+  }
+
+  let queued = false;
+  const rebuild = () => {
+    if (queued) return;
+    queued = true;
+    requestAnimationFrame(() => { queued = false; build(); });
+  };
+  let lastBodyClass = document.body.className;
+  new MutationObserver(() => {
+    if (document.body.className === lastBodyClass) return;
+    lastBodyClass = document.body.className;
+    rebuild();
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  new MutationObserver(rebuild).observe(document.getElementById('screen-timer'),
+    { attributes: true, subtree: true, attributeFilter: ['disabled', 'aria-disabled'] });
+  window.addEventListener('resize', rebuild);
+  // The panels settle after load (fonts, the sprite scale), and the screen
+  // centres them, so a size change in either one, or in the screen, moves the
+  // seam. Re-snap on each. (Snapping only sets top, which changes no size.)
+  if (window.ResizeObserver) {
+    const ro = new ResizeObserver(() => { if (!queued) snapSeam(); });
+    document.querySelectorAll('#screen-timer, #screen-timer .companion-wrap, #screen-timer .combined-timer-wrap')
+      .forEach(el => ro.observe(el));
+  }
+  // Fonts, images and transitions (the panels ease into place after load)
+  // can MOVE the panels without resizing them. snapSeam is two rect reads.
+  window.addEventListener('load', rebuild);
+  const settle = e => { if (e.target.closest && e.target.closest('#screen-timer, .app-header')) snapSeam(); };
+  document.addEventListener('transitionend', settle);
+  document.addEventListener('animationend', settle);
+  if (document.fonts) document.fonts.ready.then(rebuild);
+  build();
 })();

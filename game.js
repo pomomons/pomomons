@@ -1351,7 +1351,7 @@ const EncounterScreen = (() => {
   function getShareBg(kind) {
     if (!_shareBg[kind]) {
       const img = new Image();
-      img.src = kind === 'focus' ? 'assets/backgrounds/redbackground.webp' : 'assets/backgrounds/greenbackground.webp';
+      img.src = kind === 'focus' ? 'assets/backgrounds/forest-sun-red.webp' : 'assets/backgrounds/forest-sun-green.webp';
       _shareBg[kind] = img;
     }
     return _shareBg[kind];

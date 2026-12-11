@@ -249,39 +249,43 @@
    replaces this shorthand and hides the image during a focus session — the
    red palette swap stays a full-bleed colour change, not a tinted photo).
 
-   ── Horizon anchoring ──
-   This used to be a plain center/cover. cover scales the photo to just fill
-   the window, which pins the sunset band wherever the crop happens to put
-   it — around 40% down the window, i.e. UNDER the companion box, so the mon
-   stood with its head in the dark treeline and only its feet against tan.
-   The companion panel is translucent (see the --panel-bg-t note above), so
-   whatever band of the photo sits behind it IS the mon's backdrop.
+   ── Fixed size, never rescaled ──
+   forest-sun-*.webp is pixel art (trees, mountains, clouds on a grid of
+   5 CSS px blocks) over a smooth sky gradient, painted by
+   art-source/backgrounds/gen-forest-sun.py. It is shown at its natural
+   size, 2560x1440 CSS px, centred: a smaller window crops it rather than
+   shrinking it, so the pixel blocks are the same size on every screen.
+   The composition is built for that crop: the tallest trees stand farthest
+   from the centre, so whatever width the window is, the trees nearest its
+   edges frame it, and the middle trees fade into the haze behind the boxes.
+   A window over 2560 wide or 1440 tall shows --mode-bg past the edges.
 
-   Measured off the source image (1038x1024): the tan sunset band runs from
-   0.332 to 0.483 of its height, centred at 0.407. The two knobs below place
-   that band behind the companion box instead of below it.
+     --bg-size  2560px 1440px. Change it only together with the image.
 
-     --bg-size  auto max(125vh, 99vw)
-                125vh zooms past cover so the band is ~19% of the window tall
-                (~150px on a 807px-high one) instead of ~15% — enough to span
-                the mon rather than just its feet. The 99vw arm is the safety
-                floor: the photo is 1.0137:1, so a window wider than it is
-                tall would otherwise leave bare --mode-bg down both sides.
-                Raise 125vh to zoom further in; 100vh is roughly plain cover.
+     --bg-pos   center calc(50% - 5vh)
+                The image's glow sits at 47% of its height; centring it and
+                lifting 5vh puts the tan band behind the companion box
+                (roughly 24%-40% of a laptop window). More negative = horizon
+                higher up the screen.
 
-     --bg-pos   center calc(50% - 7vh)
-                The 50% keeps it self-centring at any window size; the -7vh
-                lifts the band the rest of the way onto the companion box.
-                More negative = horizon higher up the screen.
-
-   Together they land the band at roughly 22%-41% of the window height, which
-   is where the companion box sits on a laptop. Both are single knobs — change
-   the number, not the formula, and every screen that uses the photo follows,
-   because all four background declarations below read the same two tokens. */
+   The file is exported at 1x; image-rendering: pixelated (on the elements
+   that paint it, reset for their children) scales it up on retina screens
+   with hard block edges instead of blur, at a quarter of the memory a 2x
+   file would decode to. The sky gradient changes too slowly for the 2x2
+   device-pixel steps to show. All four background declarations below read
+   these two tokens. */
 :root {
-  --bg-size: auto max(125vh, 100vw);
-  --bg-pos:  center calc(50% - 7vh);
+  --bg-size: 2560px 1440px;
+  --bg-pos:  center calc(50% - 5vh);
 }
+.app-viewport,
+.encounter-overlay,
+.mon-info-overlay,
+.mon-detail-overlay { image-rendering: pixelated; }
+.app-viewport > *,
+.encounter-overlay > *,
+.mon-info-overlay > *,
+.mon-detail-overlay > * { image-rendering: auto; }
 
 /* The photo lives on .app-viewport, not <body>.
    --bg-pos is `center calc(50% - 7vh)`, and 50% resolves against the box it is
@@ -308,7 +312,7 @@ body { background: var(--mode-bg); }
   flex-direction: column;
   flex: 0 0 auto;              /* never shrink to make room for the prose */
   overflow: hidden;            /* clips the photo to the app's own screen */
-  background: var(--mode-bg) url("assets/backgrounds/greenbackground.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+  background: var(--mode-bg) url("assets/backgrounds/forest-sun-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 
 /* Full-screen overlays get the same photo as the body — they were still on
@@ -329,7 +333,7 @@ body { background: var(--mode-bg); }
 .mon-detail-overlay {
   background:
     var(--scanlines),
-    var(--mode-bg) url("assets/backgrounds/greenbackground.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+    var(--mode-bg) url("assets/backgrounds/forest-sun-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 
 /* Running a focus session stays red, re-tuned to the new deeper register
@@ -351,14 +355,14 @@ body { background: var(--mode-bg); }
 body.run-focus { background: var(--mode-bg); }
 
 body.run-focus .app-viewport {
-  background: var(--mode-bg) url("assets/backgrounds/redbackground.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+  background: var(--mode-bg) url("assets/backgrounds/forest-sun-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 body.run-focus .encounter-overlay,
 body.run-focus .mon-info-overlay,
 body.run-focus .mon-detail-overlay {
   background:
     var(--scanlines),
-    var(--mode-bg) url("assets/backgrounds/redbackground.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+    var(--mode-bg) url("assets/backgrounds/forest-sun-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 body.run-focus {
   --mode-bg:    #8f3b34;
@@ -4345,3 +4349,79 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
 @media (max-width: 479px), (max-height: 520px) and (orientation: landscape) {
   :root { --font-timer: 'PomoDigits S', 'Press Start 2P', 'Courier New', monospace; }
 }
+
+/* ── One console + even see-through boxes (ui-lab point 01, option A,
+   owner's pick 2026-12-11) ─────────────────────────────────────────────
+   1. The mon panel and the clock panel join into one frame: the mon panel
+      keeps only its top stepped corners, the clock panel only its bottom
+      ones, and the gap between them closes, so they meet in a straight seam.
+      No divider line (the owner turned it off). Not in the short-landscape
+      layout, where the two panels sit side by side.
+   2. No scanlines on the panels (owner turned them off).
+   3. The panels, and the buttons/tiles inside them, are 75% solid AND fade
+      evenly. Each box is a stack of see-through layers (outline > rail >
+      fill); where they overlap their alphas add up, so a panel's middle used
+      to be ~79% solid while its edge was 55%. app.js (evenGlass) puts a solid
+      copy of each stack behind the real one and fades that copy as a single
+      picture with the opacities below; the real layers' own fills are hidden.
+      Change the look here, not in app.js. */
+:root {
+  --glass-panel: .75;   /* mon, clock and stats strip panels */
+  --glass-inner: .75;   /* mode picker, RESET, ▲▼, ?, ALL TIME, stat tiles */
+  --scanlines: linear-gradient(transparent, transparent);
+}
+@media not all and (max-height: 520px) and (orientation: landscape) {
+  #screen-timer { row-gap: 0; }
+  #screen-timer .companion-wrap,
+  #screen-timer .companion-wrap > .panel-rail,
+  #screen-timer .companion-area { clip-path: var(--pixel-clip-top); }
+  #screen-timer .companion-wrap,
+  #screen-timer .companion-wrap > .panel-rail { padding-bottom: 0; }
+  #screen-timer .combined-timer-wrap,
+  #screen-timer .combined-timer-wrap > .panel-rail,
+  #screen-timer .combined-timer-wrap .panel-plate { clip-path: var(--pixel-clip-bottom); }
+  #screen-timer .combined-timer-wrap,
+  #screen-timer .combined-timer-wrap > .panel-rail { padding-top: 0; }
+  /* No shade along the seam: the top half loses its bottom shade, the
+     bottom half its top highlight. */
+  #screen-timer .companion-area {
+    background: var(--scanlines), linear-gradient(to bottom, rgba(255,255,255,.06) 0 3px, transparent 3px), var(--panel-bg-t);
+  }
+  #screen-timer .combined-timer-wrap .panel-plate {
+    background: var(--scanlines), linear-gradient(to bottom, transparent calc(100% - 4px), rgba(0,0,0,.16) calc(100% - 4px)), var(--panel-bg-t);
+  }
+}
+/* --pixel-clip with only the top (or only the bottom) staircase. */
+:root {
+  --pixel-clip-top: polygon(
+    0 calc(var(--px) * 4), var(--px) calc(var(--px) * 4), var(--px) calc(var(--px) * 3),
+    calc(var(--px) * 2) calc(var(--px) * 3), calc(var(--px) * 2) calc(var(--px) * 2),
+    calc(var(--px) * 3) calc(var(--px) * 2), calc(var(--px) * 3) var(--px),
+    calc(var(--px) * 4) var(--px), calc(var(--px) * 4) 0,
+    calc(100% - var(--px) * 4) 0, calc(100% - var(--px) * 4) var(--px),
+    calc(100% - var(--px) * 3) var(--px), calc(100% - var(--px) * 3) calc(var(--px) * 2),
+    calc(100% - var(--px) * 2) calc(var(--px) * 2), calc(100% - var(--px) * 2) calc(var(--px) * 3),
+    calc(100% - var(--px)) calc(var(--px) * 3), calc(100% - var(--px)) calc(var(--px) * 4),
+    100% calc(var(--px) * 4), 100% 100%, 0 100%);
+  --pixel-clip-bottom: polygon(
+    0 0, 100% 0,
+    100% calc(100% - var(--px) * 4), calc(100% - var(--px)) calc(100% - var(--px) * 4),
+    calc(100% - var(--px)) calc(100% - var(--px) * 3), calc(100% - var(--px) * 2) calc(100% - var(--px) * 3),
+    calc(100% - var(--px) * 2) calc(100% - var(--px) * 2), calc(100% - var(--px) * 3) calc(100% - var(--px) * 2),
+    calc(100% - var(--px) * 3) calc(100% - var(--px)), calc(100% - var(--px) * 4) calc(100% - var(--px)),
+    calc(100% - var(--px) * 4) 100%, calc(var(--px) * 4) 100%,
+    calc(var(--px) * 4) calc(100% - var(--px)), calc(var(--px) * 3) calc(100% - var(--px)),
+    calc(var(--px) * 3) calc(100% - var(--px) * 2), calc(var(--px) * 2) calc(100% - var(--px) * 2),
+    calc(var(--px) * 2) calc(100% - var(--px) * 3), var(--px) calc(100% - var(--px) * 3),
+    var(--px) calc(100% - var(--px) * 4), 0 calc(100% - var(--px) * 4));
+}
+/* evenGlass (app.js). :not(#_) twice lifts the hide above any #id rule. */
+.glass-src:not(#_):not(#_) { background: transparent !important; box-shadow: none !important; }
+.glass-root:not(#_):not(#_) { isolation: isolate; }
+.glass-back {
+  position: absolute !important; inset: 0 !important; z-index: -1 !important;
+  margin: 0 !important; pointer-events: none !important;
+}
+.glass-back[data-kind="panel"] { opacity: var(--glass-panel); }
+.glass-back[data-kind="inner"] { opacity: var(--glass-inner); }
+.glass-back *::before, .glass-back *::after { display: none !important; }
