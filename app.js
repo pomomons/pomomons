@@ -216,7 +216,7 @@ function getBgTicker() {
     getBgTicker();
     try {
       const red = new Image();
-      red.src = 'assets/backgrounds/forest-sun-red.webp';
+      red.src = 'assets/backgrounds/forest-glade-red.webp';
       window.__redBgWarm = red;               // keep a reference so it stays decoded
       if (red.decode) red.decode().catch(() => {});
     } catch (_) {}

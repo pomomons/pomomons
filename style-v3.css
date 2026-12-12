@@ -250,9 +250,9 @@
    red palette swap stays a full-bleed colour change, not a tinted photo).
 
    ── Fixed size, never rescaled ──
-   forest-sun-*.webp is pixel art (trees, mountains, clouds on a grid of
+   forest-glade-*.webp is pixel art (trees, mountains, clouds on a grid of
    5 CSS px blocks) over a smooth sky gradient, painted by
-   art-source/backgrounds/gen-forest-sun.py. It is shown at its natural
+   art-source/backgrounds/gen-forest-glade.py. It is shown at its natural
    size, 2560x1440 CSS px, centred: a smaller window crops it rather than
    shrinking it, so the pixel blocks are the same size on every screen.
    The composition is built for that crop: the tallest trees stand farthest
@@ -312,7 +312,7 @@ body { background: var(--mode-bg); }
   flex-direction: column;
   flex: 0 0 auto;              /* never shrink to make room for the prose */
   overflow: hidden;            /* clips the photo to the app's own screen */
-  background: var(--mode-bg) url("assets/backgrounds/forest-sun-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+  background: var(--mode-bg) url("assets/backgrounds/forest-glade-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 
 /* Full-screen overlays get the same photo as the body — they were still on
@@ -333,7 +333,7 @@ body { background: var(--mode-bg); }
 .mon-detail-overlay {
   background:
     var(--scanlines),
-    var(--mode-bg) url("assets/backgrounds/forest-sun-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+    var(--mode-bg) url("assets/backgrounds/forest-glade-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 
 /* Running a focus session stays red, re-tuned to the new deeper register
@@ -355,14 +355,14 @@ body { background: var(--mode-bg); }
 body.run-focus { background: var(--mode-bg); }
 
 body.run-focus .app-viewport {
-  background: var(--mode-bg) url("assets/backgrounds/forest-sun-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+  background: var(--mode-bg) url("assets/backgrounds/forest-glade-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 body.run-focus .encounter-overlay,
 body.run-focus .mon-info-overlay,
 body.run-focus .mon-detail-overlay {
   background:
     var(--scanlines),
-    var(--mode-bg) url("assets/backgrounds/forest-sun-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+    var(--mode-bg) url("assets/backgrounds/forest-glade-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 body.run-focus {
   --mode-bg:    #8f3b34;
