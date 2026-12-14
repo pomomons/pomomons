@@ -4425,3 +4425,50 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
 .glass-back[data-kind="panel"] { opacity: var(--glass-panel); }
 .glass-back[data-kind="inner"] { opacity: var(--glass-inner); }
 .glass-back *::before, .glass-back *::after { display: none !important; }
+
+/* ── Scanlines on the background only (owner's pick, 2026-12-14) ──────────
+   Chosen in the scanline adjuster: 13% black, one line every 2 sprite
+   pixels, each line 1.5 sprite pixels thick, crisp edges. They sit on
+   .app-viewport::before, so they cover the forest but stay BEHIND the
+   panels, mons, clock and buttons. The panels keep --scanlines turned off
+   (block above). Spacing is in var(--px), the sprite pixel that game.js
+   publishes, so the lines stay on the same grid as the borders and digits. */
+:root {
+  --screen-scanlines: repeating-linear-gradient(
+    to bottom,
+    rgba(0,0,0,.13) 0,
+    rgba(0,0,0,.13) calc(var(--px, 3px) * 1.5),
+    transparent     calc(var(--px, 3px) * 1.5),
+    transparent     calc(var(--px, 3px) * 2)
+  );
+}
+.app-viewport::before { background: var(--screen-scanlines); }
+
+/* ── Stats period toggle: TODAY / THIS WEEK / THIS MONTH / ALL TIME ───────
+   The hidden width-setting twins are now one per label, inside a wrapper
+   that takes the label's grid cell. Stacking them in one cell of their own
+   grid makes the wrapper as wide as the LONGEST label, so the button never
+   changes size as it cycles. */
+.stat-scope-ghosts { display: grid; visibility: hidden; }
+.stat-scope-ghosts > .stat-scope-ghost { grid-area: 1 / 1; margin-right: -.08em; }
+
+/* ── Even button outlines, no cast shadow (owner's pick, 2026-12-14) ───────
+   The dark frame round every button used to be thicker on the bottom and
+   right (a cast shadow: 1 sprite px top/left, 2 bottom/right). The owner
+   found that lopsided and too heavy, so it is now one even sprite pixel all
+   round: on the dark buttons' outer .btn-shadow, and on the gold buttons'
+   own black ring. Pressing used to slide the button 4px down-right into its
+   shadow; with no shadow to slide into, it now dips one sprite pixel. */
+.btn-shadow,
+.btn-shadow--sm,
+.pxb:has(.btn-primary),
+.pxb:has(.btn-timer-start),
+.pxb:has(.btn-timer-pause),
+.pxb:has(.btn-collection) {
+  padding: var(--px);
+}
+.btn-shadow,
+.pxb { --btn-press: translateY(var(--px)); }
+@media (max-width: 479px) {
+  .time-adjust .btn-shadow--sm { padding: 1px; }
+}

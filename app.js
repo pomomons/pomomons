@@ -449,13 +449,44 @@ function addStat(kind, delta) {
 
 // Which set the strip is showing. Defaults to 'total' — the behaviour the
 // strip has always had — so nothing changes for an existing player until they
-// press the button.
-let statsScope = localStorage.getItem('pm_stats_scope') === 'today' ? 'today' : 'total';
+// press the button. Each press steps to the next period in STATS_SCOPES.
+const STATS_SCOPES = ['today', 'week', 'month', 'total'];
+const STATS_SCOPE_LABEL = { today: 'TODAY', week: 'THIS WEEK', month: 'THIS MONTH', total: 'ALL TIME' };
+let statsScope = STATS_SCOPES.includes(localStorage.getItem('pm_stats_scope'))
+  ? localStorage.getItem('pm_stats_scope') : 'total';
+
+// First day of the week or month that contains today, as a YYYY-MM-DD stamp.
+// Weeks start on Monday.
+function periodStartStamp(scope) {
+  const d = new Date();
+  if (scope === 'week') d.setDate(d.getDate() - (d.getDay() + 6) % 7);
+  else d.setDate(1);
+  const p = n => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// This week / this month come from the day-by-day history. Today is also live
+// in pm_today_*, which can be ahead of history for a player whose day began
+// before history existed (see archiveDayIntoHistory), so take the larger.
+function periodStat(scope, kind) {
+  const num = v => parseInt(v, 10) || 0;
+  const field = HISTORY_FIELD[kind];
+  const hist = readHistory();
+  const today = todayStamp(), start = periodStartStamp(scope);
+  let sum = 0;
+  for (const stamp of Object.keys(hist)) {
+    if (stamp >= start && stamp < today) sum += num(hist[stamp][field]);
+  }
+  return sum + Math.max(num(hist[today] && hist[today][field]),
+                        num(localStorage.getItem('pm_today_' + kind)));
+}
 
 function renderStats() {
   rollDayIfNeeded();
-  const prefix = statsScope === 'today' ? 'pm_today_' : 'pm_total_';
-  const read = kind => parseInt(localStorage.getItem(prefix + kind) || '0', 10);
+  const read = kind =>
+    statsScope === 'today' ? parseInt(localStorage.getItem('pm_today_' + kind) || '0', 10)
+    : statsScope === 'total' ? parseInt(localStorage.getItem('pm_total_' + kind) || '0', 10)
+    : periodStat(statsScope, kind);
   const el = id => document.getElementById(id);
   // No SESSIONS tile any more — it tracked almost exactly with CATCHES, since
   // all but a missed throw ends in a catch. The number is still recorded: the
@@ -464,15 +495,24 @@ function renderStats() {
   if (el('stat-catches'))  el('stat-catches').textContent  = read('catches');
   const scopeBtn = el('btn-stats-scope');
   if (scopeBtn) {
-    // Only the visible span — the button also holds the hidden width-setting
-    // twin, which textContent would wipe out.
-    el('stats-scope-val').textContent = statsScope === 'today' ? T('TODAY') : T('ALL TIME');
+    // Only the visible span — the button also holds hidden width-setting
+    // twins, one per label, so the box fits the longest in either language.
+    const label = s => T(STATS_SCOPE_LABEL[s]) + ':';
+    el('stats-scope-val').textContent = label(statsScope);
+    const ghosts = scopeBtn.querySelector('.stat-scope-ghosts');
+    if (ghosts && !ghosts.childElementCount) {
+      STATS_SCOPES.forEach(s => {
+        const g = document.createElement('span');
+        g.className = 'stat-scope-ghost';
+        g.textContent = label(s);
+        ghosts.appendChild(g);
+      });
+    }
+    const next = STATS_SCOPES[(STATS_SCOPES.indexOf(statsScope) + 1) % STATS_SCOPES.length];
+    const vars = { now: T(STATS_SCOPE_LABEL[statsScope]), next: T(STATS_SCOPE_LABEL[next]) };
     // Tells a screen reader which set is showing, and what pressing it does.
-    scopeBtn.setAttribute('aria-label',
-      statsScope === 'today' ? T("Showing today's stats — switch to all time")
-                             : T('Showing all-time stats — switch to today'));
-    scopeBtn.title = statsScope === 'today' ? T('Showing today — tap for all time')
-                                            : T('Showing all time — tap for today');
+    scopeBtn.setAttribute('aria-label', T('Showing stats for {now} — switch to {next}', vars));
+    scopeBtn.title = T('Showing {now} — tap for {next}', vars);
   }
 }
 
@@ -1308,9 +1348,9 @@ document.getElementById('btn-to-mymons')?.addEventListener('click', () => showSc
 document.getElementById('btn-tab-mymons')?.addEventListener('click', () => showScreen('mymons'));
 document.getElementById('btn-tab-dex')?.addEventListener('click',    () => showScreen('dex'));
 
-// Stats strip: swap the three tiles between all-time totals and today only.
+// Stats strip: step the tiles through today / this week / this month / all time.
 document.getElementById('btn-stats-scope')?.addEventListener('click', () => {
-  statsScope = statsScope === 'today' ? 'total' : 'today';
+  statsScope = STATS_SCOPES[(STATS_SCOPES.indexOf(statsScope) + 1) % STATS_SCOPES.length];
   localStorage.setItem('pm_stats_scope', statsScope);
   SFX.play('click');
   renderStats();
