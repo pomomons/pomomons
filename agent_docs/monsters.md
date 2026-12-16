@@ -13,8 +13,8 @@
   dexNum:    Number,   // pomodex ordering — see numbering convention below
   name:      String,   // display name
   type:      String | [String, String],  // flavour type — 'Sweet', 'Spicy', 'Savory', 'Sour', 'Bitter' (array supported for dual-type but unused currently)
-  color:     String,   // hex — used by procedural block-art fallback
-  accent:    String,   // hex — darker accent for fallback art
+  color:     String,   // hex — LEGACY, inert (coloured the block-art filler, removed 2026-12-15)
+  accent:    String,   // hex — LEGACY, inert, same as color
   rarity:    String,   // LEGACY — inert, not read anywhere
   rare:      Boolean,  // optional — Donot only. 1/10th spawn weight + RARE label
   // catchRate was removed 2026-10. It had never been read: catches always
@@ -102,7 +102,8 @@ game-mechanics.md. These were documented here as 1% and 5%, which never matched
   - Final evolutions: 64×64
   Do NOT "fix" a 32px basic to match larger mons.
 - Renderer (`MonSprite` in game.js) draws at 3× logical scale, fit-capped per
-  screen; the procedural block-art renderer is the fallback if `sprite` is unset.
+  screen. There is no filler art: a sprite that hasn't loaded draws nothing, a
+  failed one is retried (`scheduleRetry`), and a mon without `sprite` is invisible.
 - Dark variant reuses the normal PNG through a canvas darken filter — no
   separate art needed. No mon sets `shinySprite`, so every shiny uses
   the `hue-rotate(120deg) saturate(1.6) brightness(1.08)` filter + sparkles (a

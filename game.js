@@ -132,11 +132,37 @@ const MonSprite = (() => {
   function getImage(src) {
     if (!_imgCache[src]) {
       const img = new Image();
+      img.addEventListener('error', () => scheduleRetry(img, src));
+      img.addEventListener('load',  () => { _tries.delete(src); });
       img.src = src;
       _imgCache[src] = img;
     }
     return _imgCache[src];
   }
+
+  // ── Retrying a sprite that failed to load ────────────────
+  // A failed Image stays failed: one dropped request used to leave that mon
+  // without its art until the page was reloaded. So ask again, on the SAME
+  // Image object (everything holds it by reference), waiting longer each
+  // time. After the last wait it stops until the connection comes back.
+  const RETRY_MS = [1000, 2000, 4000, 8000, 15000, 30000];
+  const _tries = new Map();   // src → failures so far
+  const isBroken = (img) => img.complete && img.naturalWidth === 0;
+
+  function scheduleRetry(img, src) {
+    const n = _tries.get(src) || 0;
+    _tries.set(src, n + 1);
+    if (n >= RETRY_MS.length) return;
+    setTimeout(() => { if (isBroken(img)) img.src = src; }, RETRY_MS[n]);
+  }
+
+  window.addEventListener('online', () => {
+    for (const src of Object.keys(_imgCache)) {
+      if (!isBroken(_imgCache[src])) continue;
+      _tries.delete(src);
+      _imgCache[src].src = src;
+    }
+  });
 
   // ── One canvas per sprite frame ─────────────────────────
   // Sprite sheets stack their frames edge to edge with no gutter, and a frame
@@ -360,13 +386,25 @@ const MonSprite = (() => {
   }
 
   // Preload all sprites for an array of mons (including evolutions).
-  // Calls onAllLoaded once every pending image has finished loading.
+  // Calls onAllLoaded once every pending image has finished loading. If nothing
+  // is loading but some sprites have FAILED, calls it when the next of those
+  // comes good (see scheduleRetry); callers redraw and call this again, which
+  // picks up whatever is still missing.
+  const _awaitingRetry = new Set();   // callbacks already waiting on a retry
   function preloadAll(mons, onAllLoaded) {
     const pending = [];
+    const broken  = [];
+    // Each sprite once. The Pomodex list names every evolution several times
+    // over, and addEventListener ignores a repeat of the same listener, so
+    // duplicates made pending.length a count `done` could never reach: the
+    // callback never ran and slow sprites stayed blank.
+    const seen = new Set();
     function track(src) {
-      if (!src) return;
+      if (!src || seen.has(src)) return;
+      seen.add(src);
       const img = getImage(src);
       if (!img.complete) pending.push(img);
+      else if (isBroken(img)) broken.push(img);
     }
     for (const mon of mons) {
       track(mon.sprite);
@@ -375,7 +413,17 @@ const MonSprite = (() => {
         for (const evo of mon.evolutions) { track(evo.sprite); track(evo.shinySprite); }
       }
     }
-    if (!pending.length) return;
+    if (!pending.length) {
+      if (!broken.length || _awaitingRetry.has(onAllLoaded)) return;
+      _awaitingRetry.add(onAllLoaded);
+      const onBack = () => {
+        for (const img of broken) img.removeEventListener('load', onBack);
+        _awaitingRetry.delete(onAllLoaded);
+        onAllLoaded();
+      };
+      for (const img of broken) img.addEventListener('load', onBack);
+      return;
+    }
     let done = 0;
     const bump = () => { if (++done === pending.length) onAllLoaded(); };
     for (const img of pending) {
@@ -384,11 +432,6 @@ const MonSprite = (() => {
       img.addEventListener('load',  bump, { once: true });
       img.addEventListener('error', bump, { once: true });
     }
-  }
-
-  function block(ctx, color, x, y, w, h) {
-    ctx.fillStyle = color;
-    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
   }
 
   // ── PNG path: draw image centred at (cx, cy) ────────────
@@ -473,89 +516,32 @@ const MonSprite = (() => {
 
   // Draw a mon centred on (cx, cy) into an already-obtained ctx.
   // Uses PNG sprite if mon.sprite (or mon.shinySprite when shiny) is set
-  // and the image has loaded; falls back to block art otherwise.
+  // and the image has loaded; draws nothing otherwise. Never a stand-in: the
+  // old block-art creature that used to fill in looked like a different mon
+  // (removed 2026-12-15). Callers redraw when the sprite lands (preloadAll).
   function drawOnCtx(ctx, mon, cx, cy, { scale = 1, xOffset = 0, alpha = 1, shiny = false, dark = false } = {}) {
     // Dark variant reuses the normal PNG and darkens it via canvas filter (no separate sprite).
     const spriteSrc = (shiny && !dark) ? (mon.shinySprite || mon.sprite) : mon.sprite;
 
-    if (spriteSrc) {
-      // Derive display size from actual frame width × pixel density (3 px per sprite px).
-      const _img    = getImage(spriteSrc);
-      const _frames = mon.spriteFrames || 1;
-      const _srcW   = (_img.complete && _img.naturalWidth > 0)
-        ? (mon.spriteAxis === 'y' ? _img.naturalWidth : _img.naturalWidth / _frames)
-        : 32;
-      const pw = _srcW * 3 * scale;
+    if (!spriteSrc) return;
+    // Derive display size from actual frame width × pixel density (3 px per sprite px).
+    const _img    = getImage(spriteSrc);
+    const _frames = mon.spriteFrames || 1;
+    const _srcW   = (_img.complete && _img.naturalWidth > 0)
+      ? (mon.spriteAxis === 'y' ? _img.naturalWidth : _img.naturalWidth / _frames)
+      : 32;
+    const pw = _srcW * 3 * scale;
 
-      const drew = drawPng(ctx, spriteSrc, cx, cy, {
-        scale, xOffset, alpha, shiny, dark,
-        frames:        mon.spriteFrames    || 1,
-        fps:           mon.spriteFps       || 8,
-        frameAxis:     mon.spriteAxis      || 'x',
-        blinkMode:     mon.spriteBlinkMode || false,
-        blinkInterval: mon.blinkInterval   || 3000,
-        blinkDuration: mon.blinkDuration   || 150,
-      });
-      if (drew) {
-        if (shiny) drawSparkle(ctx, cx + xOffset, cy, scale, pw);
-        return;
-      }
-      // PNG not ready. While it's still loading, skip the block-art fallback
-      // so we don't flash the placeholder creature — callers re-render once
-      // the image finishes (see preloadAll). Only fall through to block art
-      // when the image genuinely failed to load (complete but zero width).
-      if (!_img.complete) return;
-    }
-
-    // ── Block-art fallback ───────────────────────────────────
-    ctx.save();
-    ctx.globalAlpha = alpha;
-
-    const bw = 48 * scale, bh = 48 * scale;
-    const x0 = cx - bw / 2 + xOffset;
-    const y0 = cy - bh / 2;
-
-    // Shiny / dark colour overrides
-    const bodyColor   = dark ? '#2b2b2b' : (shiny ? '#f1c40f' : mon.color);
-    const accentColor = dark ? '#141414' : (shiny ? '#d4ac0d' : mon.accent);
-
-    ctx.globalAlpha = alpha;
-
-    // Body
-    block(ctx, bodyColor, x0, y0, bw, bh);
-
-    // Ears
-    const ew = 10 * scale, eh = 12 * scale;
-    block(ctx, bodyColor, x0 + 4 * scale,           y0 - eh + 2 * scale, ew, eh);
-    block(ctx, bodyColor, x0 + bw - ew - 4 * scale, y0 - eh + 2 * scale, ew, eh);
-
-    // Eyes
-    const eyeY  = y0 + bh * 0.30;
-    const eSize = 6 * scale;
-    const eyeLX = cx - 11 * scale + xOffset;
-    const eyeRX = cx + 5  * scale + xOffset;
-    block(ctx, '#2c2c2c', eyeLX, eyeY, eSize, eSize);
-    block(ctx, '#2c2c2c', eyeRX, eyeY, eSize, eSize);
-    block(ctx, '#fff', eyeLX + 2 * scale, eyeY + scale, 2 * scale, 2 * scale);
-    block(ctx, '#fff', eyeRX + 2 * scale, eyeY + scale, 2 * scale, 2 * scale);
-
-    // Blush
-    const blushColor = bodyColor + '99';
-    const blushY = eyeY + eSize + 3 * scale;
-    block(ctx, blushColor, eyeLX - 2 * scale, blushY, 10 * scale, 4 * scale);
-    block(ctx, blushColor, eyeRX - 2 * scale, blushY, 10 * scale, 4 * scale);
-
-    // Mouth (pixel smile)
-    const mY = blushY + 6 * scale;
-    const mX = cx - 6 * scale + xOffset;
-    block(ctx, accentColor, mX,             mY,             4 * scale, 2 * scale);
-    block(ctx, accentColor, mX + 4 * scale, mY + 2 * scale, 4 * scale, 2 * scale);
-    block(ctx, accentColor, mX + 8 * scale, mY,             4 * scale, 2 * scale);
-
-    // Shiny sparkle (small cross above right ear)
-    if (shiny) drawSparkle(ctx, cx + xOffset, cy, scale);
-
-    ctx.restore();
+    const drew = drawPng(ctx, spriteSrc, cx, cy, {
+      scale, xOffset, alpha, shiny, dark,
+      frames:        mon.spriteFrames    || 1,
+      fps:           mon.spriteFps       || 8,
+      frameAxis:     mon.spriteAxis      || 'x',
+      blinkMode:     mon.spriteBlinkMode || false,
+      blinkInterval: mon.blinkInterval   || 3000,
+      blinkDuration: mon.blinkDuration   || 150,
+    });
+    if (drew && shiny) drawSparkle(ctx, cx + xOffset, cy, scale, pw);
   }
 
   // Convenience: clear a canvas and draw a mon centred in it.
@@ -627,10 +613,6 @@ const CompanionCanvas = (() => {
 
   const SPRITE = {
     noMon:      true,    // true until setMon() is called; suppresses all drawing
-    bodyColor:  '#e74c3c',   // tomato red (block-art fallback)
-    eyeColor:   '#2c2c2c',
-    blushColor: '#f1948a',
-    shadowColor:'rgba(0,0,0,0.15)',
     spriteSrc:     null,   // set by setMon() when mon has a PNG sprite
     shiny:         false,
     dark:          false, // very rare darkened variant
@@ -651,11 +633,6 @@ const CompanionCanvas = (() => {
     squishY:   1,      // vertical scale for squash/stretch
     squishX:   1,      // horizontal scale
     frame:     0,      // bob clock, in 60fps frames (see frameClock)
-    blinkTimer:0,      // frames until next blink
-    blinking:  false,
-    blinkFrame:0,
-    eyeOffset: 0,      // subtle side-to-side eye wander
-    eyeDir:    1,
   };
 
   let canvas, ctx, rafId, nameEl, areaEl;
@@ -862,17 +839,9 @@ const CompanionCanvas = (() => {
     _lastMetaVis  = metaEl ? metaEl.style.visibility : null;
   }
 
-  // ── pixel helpers ──────────────────────────────────────
-  function px(n) { return Math.round(n); }
-
-  // Draw one "pixel block" at logical pixel coordinates.
-  function block(color, x, y, w, h) {
-    ctx.fillStyle = color;
-    ctx.fillRect(px(x), px(y), px(w), px(h));
-  }
-
   // ── draw the companion sprite ───────────────────────────
-  // Uses PNG if available (bob + squish via canvas transforms), else block art.
+  // Bob + squish via canvas transforms. Draws nothing until the PNG is in;
+  // the tick redraws every frame, so it appears the moment it lands.
   // Origin (0,0) = top-left of canvas.
   function drawSprite(bobY, sqX, sqY) {
     const cx = CANVAS_SIZE / 2;
@@ -956,53 +925,6 @@ const CompanionCanvas = (() => {
       }
     }
 
-    // Body dimensions (before squish)
-    const bw = 48, bh = 48;
-    const cy = GROUND_Y - bh / 2; // bottom-anchor block art at same ground level
-    // Apply squash/stretch around the centre
-    const drawW = bw * sqX;
-    const drawH = bh * sqY;
-    const x0 = cx - drawW / 2;
-    const y0 = cy - drawH / 2 + bobY;
-
-    // Body
-    block(SPRITE.bodyColor, x0, y0, drawW, drawH);
-
-    // Ear-like bumps on top
-    const earW = 10 * sqX, earH = 12 * sqY;
-    block(SPRITE.bodyColor, x0 + 4 * sqX,        y0 - earH + 2, earW, earH);
-    block(SPRITE.bodyColor, x0 + drawW - earW - 4 * sqX, y0 - earH + 2, earW, earH);
-
-    // Eyes
-    const eyeY   = y0 + drawH * 0.30;
-    const eyeSize = 6 * sqX;
-    const eyeLX  = cx - 11 * sqX + state.eyeOffset;
-    const eyeRX  = cx + 5  * sqX + state.eyeOffset;
-
-    if (!state.blinking) {
-      block(SPRITE.eyeColor, eyeLX, eyeY, eyeSize, eyeSize * sqY);
-      block(SPRITE.eyeColor, eyeRX, eyeY, eyeSize, eyeSize * sqY);
-      // Eye shine
-      block('#fff', eyeLX + 2, eyeY + 1, 2, 2);
-      block('#fff', eyeRX + 2, eyeY + 1, 2, 2);
-    } else {
-      // Blink: thin horizontal line
-      const blinkH = Math.max(1, eyeSize * 0.2 * sqY);
-      block(SPRITE.eyeColor, eyeLX, eyeY + eyeSize * sqY / 2 - blinkH / 2, eyeSize, blinkH);
-      block(SPRITE.eyeColor, eyeRX, eyeY + eyeSize * sqY / 2 - blinkH / 2, eyeSize, blinkH);
-    }
-
-    // Blush marks
-    const blushY = eyeY + eyeSize * sqY + 3 * sqY;
-    block(SPRITE.blushColor, eyeLX - 2, blushY, 10 * sqX, 4 * sqY);
-    block(SPRITE.blushColor, eyeRX - 2, blushY, 10 * sqX, 4 * sqY);
-
-    // Mouth — simple 3-pixel smile
-    const mouthY = blushY + 6 * sqY;
-    const mouthX = cx - 6 * sqX;
-    block(SPRITE.eyeColor, mouthX,            mouthY,             4 * sqX, 2 * sqY);
-    block(SPRITE.eyeColor, mouthX + 4 * sqX,  mouthY + 2 * sqY,   4 * sqX, 2 * sqY);
-    block(SPRITE.eyeColor, mouthX + 8 * sqX,  mouthY,             4 * sqX, 2 * sqY);
   }
 
   // ── animation tick ─────────────────────────────────────
@@ -1203,8 +1125,6 @@ const CompanionCanvas = (() => {
   // Re-skin the companion with a caught mon's colours/sprite (called by collection.js).
   function setMon(mon) {
     SPRITE.noMon      = false;
-    SPRITE.bodyColor  = mon.color;
-    SPRITE.blushColor = mon.color + '99';
     SPRITE.shiny      = mon.shiny || false;
     SPRITE.dark       = mon.dark  || false;
     SPRITE.spriteSrc  = (mon.shiny && !mon.dark) ? (mon.shinySprite || mon.sprite || null)
@@ -1237,9 +1157,6 @@ const CompanionCanvas = (() => {
       canvas.height = CANVAS_SIZE * dpr;
       ctx.scale(dpr, dpr);
     }
-
-    // Kick off blink timer
-    state.blinkTimer = 120 + Math.floor(Math.random() * 120);
 
     metaEl = document.querySelector('.companion-meta');
 
@@ -3081,6 +2998,7 @@ const MonInfoScreen = (() => {
 
   // ── Build the evolution chain as DOM nodes ──────────────
   function buildEvoChain(mon, ownedNames) {
+    const shownMon = st.mon;
     elChain.innerHTML = '';
 
     const dpr = st.dpr;
@@ -3139,6 +3057,11 @@ const MonInfoScreen = (() => {
       if (parent) rootMon = parent;
     }
 
+    // If any chain sprites weren't loaded yet, redraw once they finish — unless
+    // the card has moved on to another mon by then.
+    const chainMons = [rootMon, ...(rootMon.evolutions || []).map(e => ({ ...rootMon, ...e }))];
+    MonSprite.preloadAll(chainMons, () => { if (st.mon === shownMon) buildEvoChain(mon, ownedNames); });
+
     if (!rootMon.evolutions || rootMon.evolutions.length === 0) {
       elChain.appendChild(makeNode(rootMon, T('FINAL FORM'), true));
       return;
@@ -3151,10 +3074,6 @@ const MonInfoScreen = (() => {
       const evoMon = { ...rootMon, ...evo };
       elChain.appendChild(makeNode(evoMon, T('LV {n}', { n: evo.atLevel }), false));
     }
-
-    // If any chain sprites weren't loaded yet, redraw once they finish
-    const chainMons = [rootMon, ...(rootMon.evolutions || []).map(e => ({ ...rootMon, ...e }))];
-    MonSprite.preloadAll(chainMons, () => buildEvoChain(mon, ownedNames));
   }
 
   // ── dismiss ─────────────────────────────────────────────

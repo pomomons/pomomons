@@ -335,7 +335,14 @@ const Notify = {
 // ── Background state ──────────────────────────────────────
 // Only two visual states: red (running focus) or teal (everything else)
 function updateBackground() {
-  document.body.classList.toggle('run-focus', running && currentMode === 'focus');
+  const focusing = running && currentMode === 'focus';
+  document.body.classList.toggle('run-focus', focusing);
+  // The collection is off limits while the focus clock runs; pausing, resetting
+  // or finishing opens it again. TIMER stays usable so nobody can get stuck.
+  ['btn-go-dex', 'btn-go-mymons'].forEach(id => {
+    const tab = document.getElementById(id);
+    if (tab) tab.disabled = focusing;
+  });
 }
 
 function renderTime() {
