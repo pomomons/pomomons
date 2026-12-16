@@ -215,10 +215,14 @@ function getBgTicker() {
   const run = () => {
     getBgTicker();
     try {
-      const red = new Image();
-      red.src = 'assets/backgrounds/forest-glade-red.webp';
-      window.__redBgWarm = red;               // keep a reference so it stays decoded
-      if (red.decode) red.decode().catch(() => {});
+      // The red layers for START, then the flat pictures the encounter uses.
+      window.__redBgWarm = ['glade-sky-red.webp', 'glade-trees-red.png', 'glade-clouds-red.png',
+        'forest-glade-red.webp', 'forest-glade-green.webp'].map(name => {
+        const img = new Image();
+        img.src = 'assets/backgrounds/' + name;
+        if (img.decode) img.decode().catch(() => {});
+        return img;                           // keep a reference so it stays decoded
+      });
     } catch (_) {}
     try {
       if (typeof MonSprite !== 'undefined' && typeof MONS !== 'undefined') {

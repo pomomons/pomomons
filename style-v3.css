@@ -4503,3 +4503,89 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
   .time-adjust .pxb-sm,
   .time-adjust .btn-adjust { clip-path: var(--pixel-clip-2xs); }
 }
+
+/* ── Drifting clouds (owner's pick, 2026-12-16) ───────────────────────────
+   The app screen no longer paints the flat forest-glade picture. The same
+   drawing is split into sky / clouds / trees (gen-forest-glade-layers.py), so
+   the clouds pass behind the mountains and trees. The encounter and mon-info
+   overlays still use the flat forest-glade-*.webp, with its still clouds.
+
+   .sky-art is the 2560x1440 picture, placed exactly where --bg-size/--bg-pos
+   put the flat one; keep the three in step. Cloud numbers are in art blocks
+   (--block = 5px): --w/--h size, --row place in the cloud sheet, --y height in
+   the picture, --at how far round the loop it starts (0 to 1).
+
+   All 11 clouds share one speed and one 622-block loop (512 of picture + 110,
+   just over the widest cloud), which is what keeps them evenly spaced. 367s a
+   loop = 2 min 50 s to cross a 1440px screen.
+
+   The scene sits at z-index 0, under every other child of .app-viewport
+   (all 1 or more). Do not give .app-viewport `isolation` or a z-index to
+   achieve this: that would trap its overlays under the menus outside it.
+   It covers .app-viewport::before, so the scanlines are drawn on it instead. */
+.app-viewport,
+body.run-focus .app-viewport { background: var(--mode-bg); }
+.app-viewport::before { content: none; }
+.sky-scene {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.sky-scene::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--screen-scanlines);
+}
+.sky-art {
+  --block: 5px;
+  position: absolute;
+  left: calc(50% - 1280px);
+  top: calc(50% - 720px - 5vh);
+  width: 2560px;
+  height: 1440px;
+  overflow: hidden;
+  image-rendering: pixelated;
+  background: url("assets/backgrounds/glade-sky-green.webp") 0 0 / 100% 100% no-repeat;
+}
+.sky-trees {
+  position: absolute;
+  inset: 0;
+  background: url("assets/backgrounds/glade-trees-green.png") 0 0 / 100% 100% no-repeat;
+}
+.sky-cloud {
+  position: absolute;
+  left: 0;
+  top: calc(var(--y) * var(--block));
+  width: calc(var(--w) * var(--block));
+  height: calc(var(--h) * var(--block));
+  background: url("assets/backgrounds/glade-clouds-green.png") 0 calc(var(--row) * var(--block) * -1) / calc(106 * var(--block)) auto no-repeat;
+  /* where it starts; also where it stays when motion is reduced */
+  transform: translateX(calc((622 * var(--at) - var(--w)) * var(--block)));
+  animation: sky-drift 367s linear calc(var(--at) * -367s) infinite;
+}
+@keyframes sky-drift {
+  from { transform: translateX(calc(var(--w) * var(--block) * -1)); }
+  to   { transform: translateX(calc((622 - var(--w)) * var(--block))); }
+}
+body.run-focus .sky-art   { background-image: url("assets/backgrounds/glade-sky-red.webp"); }
+body.run-focus .sky-trees { background-image: url("assets/backgrounds/glade-trees-red.png"); }
+body.run-focus .sky-cloud { background-image: url("assets/backgrounds/glade-clouds-red.png"); }
+.sky-cloud:nth-child(1) { --w: 87; --h: 21; --row: 13; --y: 95; --at: 0.1154; }
+.sky-cloud:nth-child(2) { --w: 48; --h: 7; --row: 43; --y: 116; --at: 0.1798; }
+.sky-cloud:nth-child(3) { --w: 69; --h: 13; --row: 0; --y: 84; --at: 0.2779; }
+.sky-cloud:nth-child(4) { --w: 54; --h: 8; --row: 91; --y: 109; --at: 0.3648; }
+.sky-cloud:nth-child(5) { --w: 106; --h: 18; --row: 60; --y: 93; --at: 0.4911; }
+.sky-cloud:nth-child(6) { --w: 43; --h: 9; --row: 34; --y: 118; --at: 0.5394; }
+.sky-cloud:nth-child(7) { --w: 74; --h: 10; --row: 50; --y: 86; --at: 0.6536; }
+.sky-cloud:nth-child(8) { --w: 48; --h: 7; --row: 43; --y: 107; --at: 0.7156; }
+.sky-cloud:nth-child(9) { --w: 77; --h: 13; --row: 78; --y: 94; --at: 0.8346; }
+.sky-cloud:nth-child(10) { --w: 54; --h: 8; --row: 91; --y: 117; --at: 0.9119; }
+.sky-cloud:nth-child(11) { --w: 43; --h: 9; --row: 34; --y: 88; --at: 0.9859; }
+/* The base sheet's reduced-motion rule only shortens animations, which would
+   leave every cloud at the end of its loop, off screen. */
+@media (prefers-reduced-motion: reduce) {
+  .sky-cloud { animation: none !important; }
+}

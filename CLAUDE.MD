@@ -90,7 +90,7 @@ appears. Players throw a tomato to catch it and build a collection.
   loads it. Deliberately separate from the three app sheets, which exist to
   build a fixed-viewport pixel console and do not suit a page of text.
 - assets/sprites/ — PNG sprite sheets
-- assets/backgrounds/ — greenbackground.webp / redbackground.webp (v3 background; source PNGs in art-source/backgrounds/)
+- assets/backgrounds/ — glade-{sky,trees,clouds}-{green,red} are the app screen's background in layers, so the clouds drift behind the trees (`.sky-scene`, last block of style-v3.css); forest-glade-{green,red}.webp is the same picture flat, used by the encounter and mon-info overlays and the share image. Generators in art-source/backgrounds/ (gen-forest-glade-layers.py and gen-forest-glade.py: change both together)
 - assets/icons/ — PWA icons
 - assets/fonts/ — three pixel faces, self-hosted. DotGothic16-ja.woff2 is the
   Japanese face (OFL, licence file beside it), subset to the ~450 characters the

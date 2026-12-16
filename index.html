@@ -92,12 +92,16 @@
   <link rel="stylesheet" href="style-v2.css">
   <!-- UI V3 skin (colours, plate frames, CRT texture) — remove this line to revert to V2 -->
   <link rel="stylesheet" href="style-v3.css">
-  <link rel="preload" as="image" href="assets/backgrounds/forest-glade-green.webp">
-  <!-- redbackground is the running-session background (body.run-focus), which
+  <link rel="preload" as="image" href="assets/backgrounds/glade-sky-green.webp">
+  <link rel="preload" as="image" href="assets/backgrounds/glade-trees-green.png">
+  <link rel="preload" as="image" href="assets/backgrounds/glade-clouds-green.png">
+  <!-- The red set is the running-session background (body.run-focus), which
        nobody sees until they press START. Fetched at low priority so it is
        warm by then without competing with first paint; it used to preload at
        the same priority as the default photo. -->
-  <link rel="preload" as="image" href="assets/backgrounds/forest-glade-red.webp" fetchpriority="low">
+  <link rel="preload" as="image" href="assets/backgrounds/glade-sky-red.webp" fetchpriority="low">
+  <link rel="preload" as="image" href="assets/backgrounds/glade-trees-red.png" fetchpriority="low">
+  <link rel="preload" as="image" href="assets/backgrounds/glade-clouds-red.png" fetchpriority="low">
   <!-- Favicons. favicon.ico (16/32/48 in one file) at the repo root is the
        universal fallback browsers auto-request; the two PNG links are the
        explicit modern path. All are a tight-cropped tomato on a transparent
@@ -167,6 +171,14 @@
        wrapper rather than fixed to the viewport, so it scrolls away with the
        app instead of floating over the text below. -->
   <div class="app-viewport" id="top">
+
+  <!-- The forest: sky, drifting clouds, then mountains and trees in front.
+       Decoration only. Must stay the first child; see "Drifting clouds" at the
+       end of style-v3.css. -->
+  <div class="sky-scene" aria-hidden="true"><div class="sky-art">
+    <i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i><i class="sky-cloud"></i>
+    <div class="sky-trees"></div>
+  </div></div>
 
   <!-- ── Header ─────────────────────────────────────────── -->
   <header class="app-header">
