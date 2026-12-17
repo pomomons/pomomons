@@ -2987,8 +2987,14 @@ html::after,
       layout needs), around 765-790px, and everywhere under ~710px. Rather
       than chase those bands with more breakpoints, app.js scales the whole
       screen down by whatever is left over. This var is what it sets. */
+/* The zoom shrinks this padding too, but the strip it makes room for does not
+   shrink, so in short windows START slid under the strip. The second figure is
+   divided by the zoom to stay true on screen; max() leaves every window that
+   already cleared the strip exactly as it was. */
 #screen-timer {
-  padding-bottom: calc(var(--stats-reserve, var(--stats-h)) + 12px);
+  padding-bottom: max(
+    calc(var(--stats-reserve, var(--stats-h)) + 12px),
+    calc((var(--stats-reserve, var(--stats-h)) + 4px) / var(--timer-fit, 1)));
   zoom: var(--timer-fit, 1);
 }
 
@@ -4588,4 +4594,24 @@ body.run-focus .sky-cloud { background-image: url("assets/backgrounds/glade-clou
    leave every cloud at the end of its loop, off screen. */
 @media (prefers-reduced-motion: reduce) {
   .sky-cloud { animation: none !important; }
+}
+
+/* ── Top bar in narrow windows (2026-12-16) ───────────────────────────────
+   The full wordmark, three links and the gear need about 760px, so below that
+   MY MONS and the gear ran off the right edge. 640-767px: smaller wordmark.
+   480-639px: just the tomato. Phones (479px and under) drop the logo, above. */
+@media (min-width: 480px) and (max-width: 767px) {
+  .app-viewport .app-header { padding: 12px 16px 0; }
+  .app-header .logo-row .logo-pomo,
+  .app-header .logo-row .logo-mons { font-size: 16px; }
+  .app-header .logo-row .logo-tomato-img { height: 30px; }
+  .section-tab { height: 40px; padding: 0 6px; }
+}
+@media (min-width: 480px) and (max-width: 639px) {
+  /* Hidden by size, not display, so the page keeps its h1 for screen readers. */
+  .app-header .logo-row .logo-pomo,
+  .app-header .logo-row .logo-mons { font-size: 0; margin: 0; }
+  .app-header .logo-row .logo { gap: 0; }
+  .app-header .logo-row, .bar-right { gap: 8px; }
+  .section-tabs { gap: 6px; }
 }

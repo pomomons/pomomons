@@ -1547,6 +1547,13 @@ const statsStrip  = document.querySelector('.stats-strip');
 // figure have to be measured: the height is content-driven (the tiles wrap
 // under 820px wide) and the strip floats clear of the bottom bezel rather
 // than sitting on the viewport edge.
+//
+// Keeps the largest figure seen at this window size. The strip's borders are
+// drawn in sprite pixels (--px), which follow the size of the companion box, so
+// a bigger fit made the strip taller, which made the fit smaller, which made
+// the strip shorter again: at some sizes the two chased each other and the
+// screen could stop on the one that didn't fit.
+let reserveMax = 0, reserveFor = '';
 function updateStatsReserve() {
   if (!statsStrip) return;
   const r = statsStrip.getBoundingClientRect();
@@ -1559,15 +1566,22 @@ function updateStatsReserve() {
   const frame = appViewport ? appViewport.getBoundingClientRect() : null;
   const base  = frame ? frame.bottom : window.innerHeight;
   const gapBelow = Math.max(0, base - r.bottom);
-  document.documentElement.style.setProperty(
-    '--stats-reserve', Math.ceil(r.height + gapBelow + 8) + 'px');
+  const size = window.innerWidth + 'x' + window.innerHeight;
+  if (size !== reserveFor) { reserveFor = size; reserveMax = 0; }
+  reserveMax = Math.max(reserveMax, Math.ceil(r.height + gapBelow + 8));
+  document.documentElement.style.setProperty('--stats-reserve', reserveMax + 'px');
 }
 
 // Step 2 — if the panels still don't fit, scale the whole screen down by
 // exactly the shortfall. zoom, unlike transform: scale, is part of layout:
 // the screen's own box shrinks with its contents, so nothing is left half
 // scrolled and the strip and logo stay exactly where they are.
-function fitTimerScreen() {
+//
+// `settling` is the call made because the strip changed height, which the last
+// fit may itself have caused (see updateStatsReserve). That call may only
+// shrink the screen, never grow it back, so the two can't flicker forever.
+let lastFit = 1;
+function fitTimerScreen(settling) {
   updateStatsReserve();
   if (!timerScreen || !timerScreen.classList.contains('active')) return;
 
@@ -1576,24 +1590,31 @@ function fitTimerScreen() {
   // Settle rather than solve in one shot. clientHeight and scrollHeight are
   // both rounded to whole pixels, and zooming re-runs the layout underneath
   // the numbers the ratio was derived from, so a single pass can land a
-  // pixel or two short. Three passes is comfortably enough to converge; the
+  // pixel or two short. The room kept for the stats strip doesn't shrink with
+  // the zoom either (#screen-timer's padding-bottom), so each pass only closes
+  // part of the gap; twelve covers the shortest windows. The
   // 2px tolerance keeps an exact fit from triggering a pointless 0.998.
   let fit = 1;
-  for (let pass = 0; pass < 3; pass++) {
+  for (let pass = 0; pass < 12; pass++) {
     const available = timerScreen.clientHeight;  // reading this forces reflow
     const needed    = timerScreen.scrollHeight;
     if (!(available > 0) || needed <= available + 2) break;
     fit *= (available - 2) / needed;
     timerScreen.style.setProperty('--timer-fit', fit);
   }
+  if (settling === true && fit > lastFit) {
+    fit = lastFit;
+    timerScreen.style.setProperty('--timer-fit', fit);
+  }
+  lastFit = fit;
 }
 
-window.addEventListener('resize', fitTimerScreen);
+window.addEventListener('resize', () => fitTimerScreen());
 // The pixel font lands after first paint and every panel is sized in it.
-if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitTimerScreen);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { reserveFor = ''; fitTimerScreen(); });
 // The strip changes height on its own — the tiles wrap, and the LV badge and
 // XP numbers grow a digit as the player levels.
-if (window.ResizeObserver && statsStrip) new ResizeObserver(fitTimerScreen).observe(statsStrip);
+if (window.ResizeObserver && statsStrip) new ResizeObserver(() => fitTimerScreen(true)).observe(statsStrip);
 
 // Phone layout lays the LV badge over the left end of the XP bar (style-v3.css).
 // The bar's fill has to start where the badge ends, so publish the badge's
