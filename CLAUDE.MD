@@ -59,7 +59,11 @@ appears. Players throw a tomato to catch it and build a collection.
   loads it. Deliberately separate from the three app sheets, which exist to
   build a fixed-viewport pixel console and do not suit a page of text.
 - assets/sprites/ — PNG sprite sheets
-- assets/backgrounds/ — valley-{sky,trees}-{green,red} and glade-clouds-{green,red} are the app screen's background in layers, so the clouds drift behind the trees (`.sky-scene`, last block of style-v3.css); forest-valley-{green,red}.webp is the same picture flat, used by the encounter and mon-info overlays and the share image. Generators in art-source/backgrounds/ (gen-forest-valley-layers.py and gen-forest-valley.py: change both together. Give a replacement background a NEW filename, or the service worker can pair a cached old image with the new CSS)
+- assets/backgrounds/ — valley-sky-{green,red}, valley2-trees-{green,red} and glade-clouds-{green,red} are the app screen's background in layers, so the clouds drift behind the trees (`.sky-scene`, last block of style-v3.css); forest-valley2-{green,red}.webp is the same picture flat, used by the encounter and mon-info overlays and the share image. Generators in art-source/backgrounds/ (gen-forest-valley-layers.py and gen-forest-valley.py: change both together. Give a replacement background a NEW filename, or the service worker can pair a cached old image with the new CSS)
+  valley-tree-sprites.{png,json} (gen-valley-tree-sprites.py, same seed) is every
+  tree as its own piece, bent by `TreeSway` in game.js for the rolling-breeze
+  sway; .sky-trees is the still fallback. Redraw the trees and all three
+  generators must run.
 - assets/icons/ — PWA icons
 - assets/fonts/ — three pixel faces, self-hosted. DotGothic16-ja.woff2 is the
   Japanese face (OFL, licence file beside it), subset to the ~450 characters the
@@ -173,6 +177,7 @@ of CSS).
   - check-evolution-stop / check-evolution-reoffer — any screen rendering a pal's form; evoDeclined, re-offer logic
   - check-first-catch — onSessionEnd, afterEncounter, modeLabel, steppers, new-player logic, encounter/info-card buttons
   - check-content-pages — 404 and prose pages; check-accessibility — menus, modals, colour tokens
+  - check-tree-sway — TreeSway, .sky-* CSS, the valley background files
   - check-ja-ui — strings.js, ja-prose.html, `html:lang(ja)` CSS, any visible string
   - check-sw-shell / check-sw-upgrade — sw.js, @font-face, asset references in index.html
   - check-fonts — font files; measure-companion — companion caption placement (mark layoutName() dirty for new inputs)

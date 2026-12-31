@@ -214,10 +214,11 @@ function getBgTicker() {
   const idle = window.requestIdleCallback || (fn => setTimeout(fn, 800));
   const run = () => {
     getBgTicker();
+    TreeSway.start();                         // game.js; the still trees show until then
     try {
       // The red layers for START, then the flat pictures the encounter uses.
-      window.__redBgWarm = ['valley-sky-red.webp', 'valley-trees-red.png', 'glade-clouds-red.png',
-        'forest-valley-red.webp', 'forest-valley-green.webp'].map(name => {
+      window.__redBgWarm = ['valley-sky-red.webp', 'valley2-trees-red.png', 'glade-clouds-red.png',
+        'forest-valley2-red.webp', 'forest-valley2-green.webp'].map(name => {
         const img = new Image();
         img.src = 'assets/backgrounds/' + name;
         if (img.decode) img.decode().catch(() => {});

@@ -3,7 +3,7 @@
 Same drawing code and seed as gen-forest-valley.py, but saved in pieces so the
 clouds can move between the sky and the trees:
   valley-sky-*.webp     the smooth sky, 2560x1440
-  valley-trees-*.png    mountains + trees, see-through sky, 512x288 (shown at 5x)
+  valley2-trees-*.png    mountains + trees, see-through sky, 512x288 (shown at 5x)
   glade-clouds-*.png   the 8 cloud shapes stacked top to bottom (shown at 5x)
 It prints each cloud's place in its sheet; style-v3.css (.sky-cloud) holds those
 numbers. It also restacks the pieces and compares them with the flat picture.
@@ -158,7 +158,7 @@ def build(mode):
             apx[x, y] = C['mtnNear'] + (255,)
 
     # ---------- trees ----------
-    def pine(cx, top, base, maxw, col, hi=None, light=0, hi_w=1, sp=(0.08, 0.11), gap=0.0):
+    def pine(cx, top, base, maxw, col, hi=None, light=0, hi_w=1, sp=(0.08, 0.11), gap=0.0, draw=True):
         """A soft fir like forest-green's: rounded drooping tiers with a
         scalloped underside and slightly upturned tips, a pointed top.
         Mask value 1 = may catch light, 2 = stays in shadow."""
@@ -205,6 +205,7 @@ def build(mode):
                 if k <= hi_w:
                     return hi
             return col
+        if not draw: return
         paint_mask(mask, (x0, top - 1, x1, min(AH - 1, base + 8)), colfn)
 
     def haze(col, dx, strength, target):
@@ -241,9 +242,12 @@ def build(mode):
             H = rng.uniform(*h_rng) * (1 + 0.35 * u)
             col = haze(col0, dx, haze_s, C['mtnNear'])
             hi = haze(C[hiname], dx, haze_s, C['mtnNear']) if hiname else None
-            pine(x, top, round(top + H), H * w_ratio, col, hi, light=-1 if dx > 0 else 1, hi_w=hi_w, sp=(0.095, 0.12))
+            pine(x, top, round(top + H), H * w_ratio, col, hi, light=-1 if dx > 0 else 1, hi_w=hi_w, sp=(0.095, 0.12),
+                 draw=colname != 'far')
 
     #               n  top@ctr top@side  height    w     colour  highlight haze fill-from
+    # the small hazy back row is planned (it uses up random numbers, so every other
+    # tree stays put) but not drawn: the owner had it removed, 2026-12-30
     row_of_trees(48, 146, 136, (18, 36), .38, 'far', None, .45, 166)
     row_of_trees(34, 162, 140, (32, 60), .44, 'mid', 'midHi', .35, 190)
     row_of_trees(28, 182, 152, (50, 98), .5, 'near', 'nearHi', .16, 214)
@@ -293,7 +297,7 @@ def build(mode):
     sky.putdata(data)
     full = sky.resize((CSS_W * DPR, CSS_H * DPR), Image.BICUBIC).convert('RGBA')
     full.convert('RGB').save(f'{OUT}/valley-sky-{mode}.webp', quality=90, method=6)
-    art.save(f'{OUT}/valley-trees-{mode}.png', optimize=True)
+    art.save(f'{OUT}/valley2-trees-{mode}.png', optimize=True)
     sheet = Image.new('RGBA', (max(c[3] for c in clouds), sum(c[4] for c in clouds)), (0, 0, 0, 0))
     y = 0
     for i, c in enumerate(clouds):
@@ -309,7 +313,7 @@ def build(mode):
     layer.alpha_composite(art)
     big.alpha_composite(layer.resize((CSS_W, CSS_H), Image.NEAREST))
     from PIL import ImageChops, ImageStat
-    live = Image.open(f'{sys.argv[3]}/assets/backgrounds/forest-valley-{mode}.webp').convert('RGB')
+    live = Image.open(f'{sys.argv[3]}/assets/backgrounds/forest-valley2-{mode}.webp').convert('RGB')
     d = ImageChops.difference(big.convert('RGB'), live).convert('L')
     print(mode, 'mean diff', ImageStat.Stat(d).mean, 'share over 40:', sum(d.histogram()[40:]) / (CSS_W * CSS_H))
 

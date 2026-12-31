@@ -1326,7 +1326,7 @@ const EncounterScreen = (() => {
   function getShareBg(kind) {
     if (!_shareBg[kind]) {
       const img = new Image();
-      img.src = kind === 'focus' ? 'assets/backgrounds/forest-valley-red.webp' : 'assets/backgrounds/forest-valley-green.webp';
+      img.src = kind === 'focus' ? 'assets/backgrounds/forest-valley2-red.webp' : 'assets/backgrounds/forest-valley2-green.webp';
       _shareBg[kind] = img;
     }
     return _shareBg[kind];
@@ -3294,3 +3294,253 @@ const MonDetailCanvas = (() => {
   return { start, stop };
 })();
 
+
+// ── TreeSway ────────────────────────────────────────────────
+// The forest behind the app sways in a rolling breeze (owner's pick,
+// 2026-12-30, from six options). Every tree is its own sprite, bent on a WebGL
+// canvas laid exactly over .sky-trees; mountains and undergrowth stay still.
+//
+// The look the owner asked for: the blocks stay blocks, and nothing steps a
+// whole block at a time. So each row of blocks slides sideways as one and each
+// column rides up and down as one, by any fraction of a pixel, and only the
+// last screen pixel of a block's edge is blended.
+//
+// .sky-trees is the fallback. It stays on screen until the first frame is
+// drawn, and comes back for reduced motion, no WebGL 2, or a lost context.
+// The sprites come from art-source/backgrounds/gen-valley-tree-sprites.py; if
+// the trees are ever redrawn, regenerate them with the layers.
+const TreeSway = (() => {
+  const TAU = Math.PI * 2, ART_W = 512, MIN_FRAME_MS = 12;
+  // stiff: how closely a trunk follows the wind. damp: 1 = no wobble.
+  // trunk/tip: share of the lean taken by the whole trunk and by the top.
+  // bough: how far the branches ride up and down.
+  const STIFF = 1.9, DAMP = 0.42, TRUNK = 0.8, TIP = 0.45, BOUGH = 0.75;
+  const REACH = [300, 330, 370, 420, 470];   // blocks between gusts, back row to front
+  const mix = (a, b, t) => a + (b - a) * t;
+  const seed = i => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
+
+  const VS = `#version 300 es
+layout(location=0) in vec4 aAt; layout(location=1) in vec4 aPos; layout(location=2) in vec4 aTree;
+layout(location=3) in vec4 g0; layout(location=4) in vec4 g1; layout(location=5) in vec4 r0; layout(location=6) in vec4 r1;
+layout(location=7) in vec4 aDyn; layout(location=8) in float aWind;
+uniform vec2 uRes; uniform vec3 uCam; uniform float uRed;
+out vec2 p; flat out vec4 at, pos, tree, dyn; flat out vec3 ca, cb; flat out float wind;
+void main(){
+  vec2 c = vec2(gl_VertexID&1, gl_VertexID>>1), q;
+  if (aTree.w == 0.) q = vec2(512.*c.x, mix(aPos.y-1., aPos.z, c.y));
+  else {
+    float y = mix(aTree.y-4., aPos.z, c.y), h = clamp((aTree.z-y)/(aTree.z-aTree.y), 0., 1.);
+    float wide = aTree.w*(1.03*pow(1.-h,.85)+.24) + 4. + abs(aDyn.x)*.3 + abs(aDyn.y)*.5;
+    q = vec2(aTree.x + aDyn.x*h*h + aDyn.y*h*h*h*h + (c.x*2.-1.)*wide, y);
+  }
+  p = q; at = aAt; pos = aPos; tree = aTree; dyn = aDyn; wind = aWind;
+  ca = mix(g0.rgb, r0.rgb, uRed); cb = mix(g1.rgb, r1.rgb, uRed);
+  vec2 s = (q*uCam.x + uCam.yz)/uRes*2. - 1.; gl_Position = vec4(s.x, -s.y, 0., 1.);
+}`;
+  const FS = `#version 300 es
+precision highp float;
+in vec2 p; flat in vec4 at, pos, tree, dyn; flat in vec3 ca, cb; flat in float wind;
+uniform sampler2D uTex; uniform vec2 uSheet; uniform vec3 uCam, uFar; out vec4 o;
+void main(){
+  vec2 s = p - pos.xy; vec3 a = ca, b = cb;
+  if (tree.w == 0.) {                                   // a still piece
+    s = vec2(clamp(s.x, .5, at.z-.5), min(s.y, at.w-.5));
+    float f = max(0., 1.-abs(floor(p.x)-256.)/200.); a = mix(a, uFar, f*f*pos.w); b = pos.w > 0. ? a : b;
+  } else {
+    float H = tree.z - tree.y, h = clamp((tree.z-p.y)/H, 0., 1.05), h2 = h*h;
+    float u = floor(p.x - dyn.x*h2 - dyn.y*h2*h2) + .5 - tree.x, r = min(abs(u)/tree.w, 1.3);
+    float tilt = (2.*dyn.x*h + 4.*dyn.y*h2*h)/H;        // branches turn with the trunk
+    float ride = dyn.z*pow(r,1.3)*sin(dyn.w - r*1.5 + h*8. + (u < 0. ? 1.9 : 0.));  // and ride the wind
+    float y = p.y - u*tilt + ride;
+    h = clamp((tree.z - floor(y) - .5)/H, 0., 1.05); h2 = h*h;   // one lean per row of blocks
+    s = vec2(p.x - dyn.x*h2 - dyn.y*h2*h2, y) - pos.xy;
+    b *= 1. + wind*(.12+.3*sin(dyn.w*.7 + h*5. + r));   // lit boughs catch the light
+  }
+  vec2 e = floor(s+.5), q = e + clamp((s-e)*uCam.x, -.5, .5);
+  q = clamp(q, vec2(-.5), at.zw+.5);
+  if (tree.w == 0.) q.y = min(q.y, at.w-.5);
+  vec2 t = texture(uTex, (at.xy+q)/uSheet).rg;
+  o = vec4(a*(t.r-t.g) + b*t.g, t.r);
+}`;
+
+  let scene, art, canvas, gl, U, pieces, trees, sheet, dyn;
+  let rafId = null, last = 0, T = 40, wake = 0, stale = true, visible = true, broken = false;
+  let cam = null;
+
+  function parse(rows) {
+    pieces = rows.map((r, i) => {
+      const [kind, ax, ay, w, h, x, y, end, q, top, base, reach, row, ...colours] = r;
+      const piece = { at: [ax, ay, w, h], colours };
+      if (!kind) return { ...piece, pos: [x, y, end, q], tree: [0, 0, 0, 0] };
+      const H = base - top, s = seed(i);
+      return { ...piece, pos: [x, y, end, 0], tree: [q, top, base, reach], t: {
+        i, cx: q, row, s,
+        f: 0.165 * Math.pow(230 / H, 0.42),       // tall trees are slow
+        amp: 1.45 * Math.pow(H / 230, 0.6),       // tip travel, in blocks
+        lift: mix(0.42, 1, Math.min(1, H / 200)),
+        ride: 0.15 + 0.05 * s + 0.09 * (1 - Math.min(1, H / 200)),
+        x: 0, v: 0, y: 0, u: 0, up: 0, wind: 0 } };
+    });
+    trees = pieces.filter(p => p.t).map(p => p.t);
+    dyn = new Float32Array(pieces.length * 5);
+  }
+
+  function setup() {
+    const prog = gl.createProgram();
+    for (const [kind, src] of [[gl.VERTEX_SHADER, VS], [gl.FRAGMENT_SHADER, FS]]) {
+      const s = gl.createShader(kind);
+      gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(prog, s);
+    }
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) return false;
+    gl.useProgram(prog);
+    U = {};
+    for (const n of ['uRes', 'uCam', 'uRed', 'uSheet', 'uFar']) U[n] = gl.getUniformLocation(prog, n);
+
+    const fixed = new Float32Array(pieces.length * 12), rgb = new Uint8Array(pieces.length * 16);
+    pieces.forEach((p, i) => {
+      fixed.set([...p.at, ...p.pos, ...p.tree], i * 12);
+      p.colours.forEach((hex, j) => {
+        const n = parseInt(hex, 16);
+        rgb.set([n >> 16, n >> 8 & 255, n & 255, 255], i * 16 + j * 4);
+      });
+    });
+    const buffer = data => { gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, data, gl.DYNAMIC_DRAW); };
+    const attr = (loc, n, type, norm, stride, off) => {
+      gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, n, type, norm, stride, off); gl.vertexAttribDivisor(loc, 1);
+    };
+    buffer(fixed); for (let i = 0; i < 3; i++) attr(i, 4, gl.FLOAT, false, 48, i * 16);
+    buffer(rgb);   for (let i = 0; i < 4; i++) attr(3 + i, 4, gl.UNSIGNED_BYTE, true, 16, i * 4);
+    buffer(dyn);   attr(7, 4, gl.FLOAT, false, 20, 0); attr(8, 1, gl.FLOAT, false, 20, 16);  // stays bound: draw() refills it
+
+    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
+    gl.pixelStorei(gl.UNPACK_COLORSPACE_CONVERSION_WEBGL, gl.NONE);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, sheet);
+    for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR);
+    for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE);
+    gl.uniform2f(U.uSheet, sheet.naturalWidth, sheet.naturalHeight);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+    return true;
+  }
+
+  // Sit exactly where .sky-art puts the still picture, in device pixels.
+  function measure() {
+    const s = scene.getBoundingClientRect(), a = art.getBoundingClientRect();
+    if (!s.width || !s.height) return false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = Math.round(s.width * dpr), h = Math.round(s.height * dpr);
+    if (canvas.width !== w)  canvas.width = w;
+    if (canvas.height !== h) canvas.height = h;
+    cam = { w, h, block: a.width / ART_W * dpr,
+            x: Math.round((a.left - s.left) * dpr), y: Math.round((a.top - s.top) * dpr) };
+    stale = false;
+    return true;
+  }
+
+  // The wind pushes each tree through its own spring, so it lags, overshoots a
+  // little and settles. The top (y) trails the trunk (x).
+  function blow(dt) {
+    T += dt;
+    const n = Math.max(1, Math.ceil(dt * 120)), d = dt / n;
+    for (const t of trees) {
+      const wave = Math.pow(0.5 + 0.5 * Math.sin(TAU * (T * 0.115 - (t.cx - 256) / REACH[t.row] - t.row * 0.02)), 1.5)
+                 * (0.8 + 0.2 * Math.sin(T * 0.21 + 1));
+      const w = TAU * t.f;
+      const own = Math.sin(w * T + t.cx * 0.014 + t.s * 2.2) * (0.7 + 0.3 * Math.sin(w * 0.31 * T + t.s * 40));
+      const want = -0.45 + 2.1 * wave + 0.15 * own, w1 = w * STIFF, w2 = w1 * 1.7;
+      for (let i = 0; i < n; i++) {
+        t.v += (w1 * w1 * (want - t.x) - 2 * DAMP * w1 * t.v) * d; t.x += t.v * d;
+        t.u += (w2 * w2 * (t.x - t.y) - 1.1 * w2 * t.u) * d;       t.y += t.u * d;
+      }
+      t.up   += (BOUGH * (0.45 + 0.75 * wave) - t.up) * Math.min(1, dt * 1.6);
+      t.wind += (wave - t.wind) * Math.min(1, dt * 4);
+    }
+  }
+
+  function draw() {
+    const k = wake * wake * (3 - 2 * wake);     // the breeze gets up over the first seconds
+    for (const t of trees) {
+      const o = t.i * 5;
+      dyn[o]     = k * t.amp * TRUNK * t.x;
+      dyn[o + 1] = k * t.amp * (TIP * t.y + 0.35 * (t.y - t.x) * TRUNK);
+      dyn[o + 2] = k * t.lift * t.up * 1.05;
+      dyn[o + 3] = t.s * TAU + T * TAU * t.ride;
+      dyn[o + 4] = k * t.wind;
+    }
+    const red = document.body.classList.contains('run-focus');
+    gl.viewport(0, 0, cam.w, cam.h);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.uniform1f(U.uRed, red ? 1 : 0);
+    if (red) gl.uniform3f(U.uFar, 138 / 255, 34 / 255, 29 / 255);   // the near mountains' colour,
+    else     gl.uniform3f(U.uFar, 54 / 255, 95 / 255, 51 / 255);    // which hazes the middle trees
+    gl.uniform2f(U.uRes, cam.w, cam.h);
+    gl.uniform3f(U.uCam, cam.block, cam.x, cam.y);
+    gl.bufferSubData(gl.ARRAY_BUFFER, 0, dyn);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, pieces.length);
+  }
+
+  // The encounter and evolution screens cover the forest with their own picture.
+  const covered = () => ['encounter-overlay', 'evolution-overlay'].some(id => {
+    const el = document.getElementById(id);
+    return el && el.classList.contains('active');
+  });
+
+  function tick(now) {
+    rafId = requestAnimationFrame(tick);
+    if (bobAmount() === 0) { update(); return; }  // the change event alone proved unreliable
+    const ms = now - last;
+    if (ms < MIN_FRAME_MS && !stale) return;    // a 120Hz+ screen gains nothing here but battery drain
+    last = now;
+    if (covered()) return;
+    if (stale && !measure()) return;
+    const dt = Math.min(0.05, Math.max(0, ms / 1000));
+    wake = Math.min(1, wake + dt / 4);
+    blow(dt);
+    draw();
+    scene.classList.add('is-swaying');          // now the still trees can go
+  }
+
+  // Runs only while someone could see it. rAF already stops in a hidden tab.
+  function update() {
+    if (!gl) return;
+    const still = bobAmount() === 0 || broken;
+    if (still) scene.classList.remove('is-swaying');
+    const run = !still && visible;
+    if (run && rafId === null) { last = performance.now(); stale = true; rafId = requestAnimationFrame(tick); }
+    if (!run && rafId !== null) { cancelAnimationFrame(rafId); rafId = null; }
+  }
+
+  async function start() {
+    scene = document.querySelector('.sky-scene');
+    art   = scene && scene.querySelector('.sky-art');
+    if (!art || gl) return;
+    try {
+      const img = new Image();
+      img.src = 'assets/backgrounds/valley-tree-sprites.png';
+      const [rows] = await Promise.all([
+        fetch('assets/backgrounds/valley-tree-sprites.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }),
+        img.decode(),
+      ]);
+      sheet = img;
+      parse(rows);
+      canvas = document.createElement('canvas');
+      canvas.className = 'sky-sway';
+      const ctx = canvas.getContext('webgl2', { alpha: true, antialias: false, premultipliedAlpha: true });
+      if (!ctx) return;
+      gl = ctx;
+      if (!setup()) { gl = null; return; }
+    } catch (_) { gl = null; return; }          // the still trees are already there
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); broken = true; update(); });
+    canvas.addEventListener('webglcontextrestored', () => { broken = !setup(); update(); });
+    scene.appendChild(canvas);
+    new ResizeObserver(() => { stale = true; }).observe(scene);
+    window.addEventListener('resize', () => { stale = true; });
+    new IntersectionObserver(es => { visible = es[es.length - 1].isIntersecting; update(); }).observe(scene);
+    if (_reduceMotionMQ && _reduceMotionMQ.addEventListener) _reduceMotionMQ.addEventListener('change', update);
+    update();
+  }
+
+  return { start };
+})();

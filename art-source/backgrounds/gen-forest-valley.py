@@ -148,7 +148,7 @@ def build(mode):
             apx[x, y] = C['mtnNear'] + (255,)
 
     # ---------- trees ----------
-    def pine(cx, top, base, maxw, col, hi=None, light=0, hi_w=1, sp=(0.08, 0.11), gap=0.0):
+    def pine(cx, top, base, maxw, col, hi=None, light=0, hi_w=1, sp=(0.08, 0.11), gap=0.0, draw=True):
         """A soft fir like forest-green's: rounded drooping tiers with a
         scalloped underside and slightly upturned tips, a pointed top.
         Mask value 1 = may catch light, 2 = stays in shadow."""
@@ -195,6 +195,7 @@ def build(mode):
                 if k <= hi_w:
                     return hi
             return col
+        if not draw: return
         paint_mask(mask, (x0, top - 1, x1, min(AH - 1, base + 8)), colfn)
 
     def haze(col, dx, strength, target):
@@ -231,9 +232,12 @@ def build(mode):
             H = rng.uniform(*h_rng) * (1 + 0.35 * u)
             col = haze(col0, dx, haze_s, C['mtnNear'])
             hi = haze(C[hiname], dx, haze_s, C['mtnNear']) if hiname else None
-            pine(x, top, round(top + H), H * w_ratio, col, hi, light=-1 if dx > 0 else 1, hi_w=hi_w, sp=(0.095, 0.12))
+            pine(x, top, round(top + H), H * w_ratio, col, hi, light=-1 if dx > 0 else 1, hi_w=hi_w, sp=(0.095, 0.12),
+                 draw=colname != 'far')
 
     #               n  top@ctr top@side  height    w     colour  highlight haze fill-from
+    # the small hazy back row is planned (it uses up random numbers, so every other
+    # tree stays put) but not drawn: the owner had it removed, 2026-12-30
     row_of_trees(48, 146, 136, (18, 36), .38, 'far', None, .45, 166)
     row_of_trees(34, 162, 140, (32, 60), .44, 'mid', 'midHi', .35, 190)
     row_of_trees(28, 182, 152, (50, 98), .5, 'near', 'nearHi', .16, 214)
@@ -286,8 +290,8 @@ def build(mode):
     full.alpha_composite(big)
     full = full.convert('RGB')
     art.save(f'{OUT}/art-{mode}.png')
-    full.save(f'{OUT}/forest-valley-{mode}.png')
-    full.save(f'{OUT}/forest-valley-{mode}.webp', quality=90, method=6)
+    full.save(f'{OUT}/forest-valley2-{mode}.png')
+    full.save(f'{OUT}/forest-valley2-{mode}.webp', quality=90, method=6)
     full.resize((CSS_W // 2, CSS_H // 2), Image.LANCZOS).save(f'{OUT}/preview-{mode}.png')
     one = full.resize((CSS_W, CSS_H), Image.NEAREST)
     for vw, vh in [(1440, 900), (390, 844), (1920, 1080)]:

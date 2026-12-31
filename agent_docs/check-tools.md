@@ -138,3 +138,7 @@ Moved out of CLAUDE.md on 2026-12-08 to keep the always-loaded file small; text 
   cost. The caption's position is cached and recomputed only on invalidation
   (see layoutName() in game.js) — if you add a new input to its placement, mark
   it dirty there or it will not update.
+- `node tools/check-tree-sway.js` covers the swaying trees (TreeSway in game.js)
+  on the built site: they line up with the still picture, stop when covered or
+  scrolled away, and give way to the still trees under reduced motion, without
+  WebGL 2, or when a file is missing.
