@@ -270,11 +270,11 @@
            they simply agree. -->
       <div class="companion-meta">
         <div class="companion-meta-row">
-          <!-- .lv-frame draws the badge's dark outline (its background
-               showing through its padding), as the panels and tiles do.
+          <!-- Level number inside a pixel ring that fills with XP toward the
+               next level. drawLevelRing() in app.js builds the ring.
                A real <button> so it's clickable/keyboard-reachable —
                opens the companion's own mon detail card. -->
-          <button type="button" class="lv-frame companion-lv-btn" id="btn-companion-level" aria-label="View companion details"><span class="companion-lvl">LV <span id="companion-level">1</span></span></button>
+          <button type="button" class="companion-ring" id="btn-companion-level" aria-label="View companion details"><svg id="companion-ring-art" viewBox="0 0 17 17" shape-rendering="crispEdges" aria-hidden="true"></svg><span class="companion-ring-num" id="companion-level">1</span></button>
           <span class="companion-xp-text"><span id="companion-xp-cur">0</span> / <span id="companion-xp-max">30</span> XP</span>
         </div>
       </div>

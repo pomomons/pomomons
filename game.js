@@ -1176,8 +1176,16 @@ const CompanionCanvas = (() => {
       // and corner steps in style-v3.css (a fractional edge renders blurred).
       const dpr = window.devicePixelRatio || 1;
       root.setProperty('--px', (Math.max(1, Math.round(px * dpr)) / dpr).toFixed(3) + 'px');
+      // --ring-px: one square of the 17-square level ring, so the ring comes
+      // out the size of the "?" button in the opposite corner. At --px it was
+      // tiny on short windows and oversized on phones. 2px floor keeps the
+      // number readable.
+      const help = document.querySelector('.help-shadow');
+      const ringPx = Math.max(2, Math.round((help ? help.offsetHeight : 51) / 17 * dpr) / dpr);
+      root.setProperty('--ring-px', ringPx.toFixed(3) + 'px');
     };
     publishSpritePx();
+    window.addEventListener('resize', publishSpritePx);
     if (window.ResizeObserver) new ResizeObserver(publishSpritePx).observe(canvas);
 
     readTopReserve();

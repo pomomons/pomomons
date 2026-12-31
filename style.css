@@ -525,19 +525,6 @@ h1.logo {
   white-space: nowrap;
 }
 
-.companion-lvl {
-  font-size: 10px;
-  font-family: var(--font-pixel);
-  color: #3a2c00;
-  letter-spacing: .06em;
-  background: var(--gold);
-  padding: 8px 12px;
-  clip-path: var(--pixel-clip-sm);
-  filter: var(--pxdrop-sm);
-  white-space: nowrap;
-  text-shadow: none;
-}
-
 /* ── Type badges ─────────────────────────────────────────── */
 .type-badges { display: inline-flex; gap: 4px; align-items: center; }
 .type-badge {
@@ -1268,7 +1255,7 @@ body.run-focus .time-adjust { opacity: 0; pointer-events: none; }
   color: #1a0a00;
   font-family: var(--font-pixel);
   font-size: 12px;
-  /* Vertical padding matches .companion-lvl's ~28px height so the fixed 8px
+  /* Vertical padding gives a ~28px height so the fixed 8px
      notch leaves the same amount of straight edge — at 21px tall the steps
      met near the middle and read as points. */
   padding: 8px 12px;
@@ -1514,7 +1501,7 @@ body.run-focus .time-adjust { opacity: 0; pointer-events: none; }
   letter-spacing: .06em;
   background: var(--gold);
   padding: 8px 12px;
-  /* Same shallow corner as the companion's LV badge (.lv-frame .companion-lvl)
+  /* Same shallow corner as the LV badges (.lv-frame)
      — the deeper --pixel-clip-sm notch read as a rounded pill at this size. */
   clip-path: var(--pixel-clip-xs);
   filter: var(--pxdrop-sm);

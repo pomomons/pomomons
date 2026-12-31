@@ -75,9 +75,12 @@ Companion panel (`.pxb-panel > .panel-rail > .companion-area`):
 - `?` help button top-right → opens the spawn-info modal (catch rarity odds
   NORMAL 94% / DARK 5% / SHINY 1%, blender-confirm-styled).
 - `.companion-meta` sits top-left, out over the panel clear of the sprite: the
-  LV pill (a real `<button>`, opens the companion's detail card) over its XP
-  bar. The numeric "x / y XP" line is `display:none` under v3. Its `top` is
-  nudged so the LV pill's top aligns with the `?` button's.
+  level ring (`.companion-ring`, a real `<button>`, opens the companion's detail
+  card). The number is the level; the rim fills clockwise with XP toward the
+  next one. `drawLevelRing()` in app.js builds it as SVG squares, and game.js
+  publishes `--ring-px` so it matches the `?` button's size. Its tooltip and
+  aria-label spell out "LV n · x / y XP". Hidden on phones (both
+  orientations); tapping the mon opens the same card there.
 - `companion-stage` (200px canvas + ground PNG behind): the mon bobs
   `sin(frame/22) * 6` with **no squish** (matches encounter/catch screens).
 - Floating mon name overlays the stage just above the mon's head — positioned

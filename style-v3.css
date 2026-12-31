@@ -1028,7 +1028,7 @@ html::after {
   color: #2a1a02;
   /* Same gold as the LV badges/XP bars — this used to be its own deeper,
      more orange shade; now everything gold is one brighter colour. The
-     highlight is copied from the LV badge too (.companion-lvl, below).
+     highlight is copied from the LV badge too (.level-badge, below).
      No scanline layer on buttons — only the panels/tiles carry the CRT
      texture now. */
   background: var(--gold);
@@ -1599,8 +1599,8 @@ html::after {
 .xp-text    { color: rgba(255,255,255,.72); }
 
 /* ── LV badges ─────────────────────────────────────────────
-   Shaped like the reference's: a gold slab with a black outline, thicker
-   underneath so it sits on a shadow, and a lit top edge. .lv-frame is that
+   A gold slab with an even black outline, the same as START/PAUSE (no
+   extra shadow underneath), and a lit top edge. .lv-frame is that
    outline (its background through its padding); the badge itself is the fill.
 
    The old drop-shadow(0 3px 0) on .level-badge never rendered — the badge
@@ -1608,27 +1608,62 @@ html::after {
 .lv-frame {
   display: inline-block;
   background: var(--outline);
-  padding: var(--px) var(--px) calc(var(--px) * 2);
+  padding: var(--px);
   clip-path: var(--pixel-clip-xs);
   margin: 0;
   flex-shrink: 0;
 }
 
-/* Only the companion's LV badge is a real <button> (opens its mon detail
-   card) — the footer stats-strip LV badge reuses .lv-frame too but stays
-   inert, so the reset/hover live on this extra class, not .lv-frame itself. */
-.companion-lv-btn {
+/* ── Companion level ring (owner's pick, 2026-12-30) ───────
+   The companion's level sits in a round badge, 17 squares across, whose rim
+   fills with XP. game.js sets --ring-px so it matches the "?" button's size. It replaced a gold LV pill. drawLevelRing() in app.js places the
+   squares; the colours are here. */
+.companion-ring {
+  --ring-face: #143524;
+  position: relative;
+  width: calc(var(--ring-px, 3px) * 17);
+  height: calc(var(--ring-px, 3px) * 17);
+  padding: 0;
   border: none;
-  font: inherit;
+  background: none;
   cursor: pointer;
   -webkit-appearance: none;
   appearance: none;
 }
-.companion-lv-btn:hover  { filter: brightness(1.12); }
-.companion-lv-btn:active { transform: var(--btn-press); }
+body.run-focus .companion-ring { --ring-face: #5a1816; }
+.companion-ring svg { display: block; width: 100%; height: 100%; }
+.ring-line  { fill: var(--outline); }
+.ring-face  { fill: var(--ring-face); }
+.ring-track { fill: rgba(0,0,0,.45); }
+.ring-fill  { fill: var(--gold); }
+.ring-lit   { fill: #f6d183; }
+.companion-ring-num {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1px 0 0 1px;
+  font-family: var(--font-pixel);
+  font-size: calc(var(--ring-px, 3px) * 4);
+  line-height: 1;
+  color: var(--cream);
+}
+.companion-ring.is-long .companion-ring-num { font-size: calc(var(--ring-px, 3px) * 3); }
+.companion-ring:hover  { filter: brightness(1.12); }
+.companion-ring:active { transform: translateY(var(--ring-px, 3px)); }
+/* Not on phones, upright or sideways (owner's call, 2026-12-30), like the
+   player's LV pill. Tapping the mon still opens its card. */
+@media (max-width: 479px) {
+  .companion-ring { display: none; }
+}
+/* Sideways it keeps its space: layoutName() in game.js measures it, and
+   without it a long name slides up under the "?". */
+@media (max-height: 520px) and (orientation: landscape) {
+  .companion-ring { visibility: hidden; }
+}
 
-.level-badge,
-.companion-lvl {
+.level-badge {
   display: block;
   filter: none;
   clip-path: var(--pixel-clip-xs);
@@ -1636,15 +1671,6 @@ html::after {
   box-shadow:
     inset 0 var(--px) 0 rgba(255,255,255,.45),
     inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
-}
-
-/* The reference's pill is a chunky slab, not a tight label — it stands about
-   as tall as the XP bar under it and the text has room around it. The
-   companion's was the smaller of the two, so it comes up to match. */
-.companion-lvl {
-  font-size: 12px;
-  padding: 9px 14px;
-  color: #2a1a02;
 }
 
 .level-badge {

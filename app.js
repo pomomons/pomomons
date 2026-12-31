@@ -1210,6 +1210,32 @@ function savePalExp(speciesId, delta) {
   return { leveled, evolved, reoffer, fromMon, toMon, newLevel: level };
 }
 
+// The companion's level ring: a 17x17 pixel-art circle, one SVG square per
+// sprite pixel, filling clockwise from the top with XP toward the next level.
+// Colours are classes (style-v3.css) so focus mode can recolour them.
+function drawLevelRing(frac) {
+  const svg = document.getElementById('companion-ring-art');
+  if (!svg) return;
+  const C = 8;
+  let cells = '';
+  for (let y = 0; y < 17; y++) {
+    for (let x = 0; x < 17; x++) {
+      const d = Math.hypot(x - C, y - C);
+      if (d > 8.4) continue;
+      let turn = Math.atan2(x - C, C - y) / (2 * Math.PI);
+      if (turn < 0) turn += 1;
+      let cls = 'ring-line';
+      if (d <= 4.6) cls = 'ring-face';
+      else if (d > 5.4 && d <= 7.4) {
+        cls = turn >= frac ? 'ring-track'
+            : d > 6.5 && y < C ? 'ring-lit' : 'ring-fill';
+      }
+      cells += `<rect class="${cls}" x="${x}" y="${y}" width="1" height="1"/>`;
+    }
+  }
+  svg.innerHTML = cells;
+}
+
 // Refresh the companion area (name, pal level, canvas colours) from localStorage.
 // Called after any change to the active companion or its pal level.
 function updateCompanionDisplay() {
@@ -1254,6 +1280,16 @@ function updateCompanionDisplay() {
   const maxEl  = document.getElementById('companion-xp-max');
   if (curEl) curEl.textContent = exp;
   if (maxEl) maxEl.textContent = needed;
+  const maxed = level >= 100;   // PAL_MAX in savePalExp(): nothing left to earn
+  drawLevelRing(maxed ? 1 : Math.min(1, exp / needed));
+  const ringBtn = document.getElementById('btn-companion-level');
+  if (ringBtn) {
+    // The ring shows a bare number, so the tooltip and label spell it out.
+    const readout = `LV ${level} · ${maxed ? T('MAX LEVEL') : `${exp} / ${needed} XP`}`;
+    ringBtn.title = readout;
+    ringBtn.setAttribute('aria-label', `${T('View companion details')}, ${readout}`);
+    ringBtn.classList.toggle('is-long', level > 99);
+  }
 
   if (typeof CompanionCanvas !== 'undefined') CompanionCanvas.setMon({ ...stage, shiny, dark });
 }
