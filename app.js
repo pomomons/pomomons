@@ -216,8 +216,8 @@ function getBgTicker() {
     getBgTicker();
     try {
       // The red layers for START, then the flat pictures the encounter uses.
-      window.__redBgWarm = ['glade-sky-red.webp', 'glade-trees-red.png', 'glade-clouds-red.png',
-        'forest-glade-red.webp', 'forest-glade-green.webp'].map(name => {
+      window.__redBgWarm = ['valley-sky-red.webp', 'valley-trees-red.png', 'glade-clouds-red.png',
+        'forest-valley-red.webp', 'forest-valley-green.webp'].map(name => {
         const img = new Image();
         img.src = 'assets/backgrounds/' + name;
         if (img.decode) img.decode().catch(() => {});

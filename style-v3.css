@@ -250,9 +250,9 @@
    red palette swap stays a full-bleed colour change, not a tinted photo).
 
    ── Fixed size, never rescaled ──
-   forest-glade-*.webp is pixel art (trees, mountains, clouds on a grid of
+   forest-valley-*.webp is pixel art (trees, mountains, clouds on a grid of
    5 CSS px blocks) over a smooth sky gradient, painted by
-   art-source/backgrounds/gen-forest-glade.py. It is shown at its natural
+   art-source/backgrounds/gen-forest-valley.py. It is shown at its natural
    size, 2560x1440 CSS px, centred: a smaller window crops it rather than
    shrinking it, so the pixel blocks are the same size on every screen.
    The composition is built for that crop: the tallest trees stand farthest
@@ -312,7 +312,7 @@ body { background: var(--mode-bg); }
   flex-direction: column;
   flex: 0 0 auto;              /* never shrink to make room for the prose */
   overflow: hidden;            /* clips the photo to the app's own screen */
-  background: var(--mode-bg) url("assets/backgrounds/forest-glade-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+  background: var(--mode-bg) url("assets/backgrounds/forest-valley-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 
 /* Full-screen overlays get the same photo as the body — they were still on
@@ -333,7 +333,7 @@ body { background: var(--mode-bg); }
 .mon-detail-overlay {
   background:
     var(--scanlines),
-    var(--mode-bg) url("assets/backgrounds/forest-glade-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+    var(--mode-bg) url("assets/backgrounds/forest-valley-green.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 
 /* Running a focus session stays red, re-tuned to the new deeper register
@@ -355,14 +355,14 @@ body { background: var(--mode-bg); }
 body.run-focus { background: var(--mode-bg); }
 
 body.run-focus .app-viewport {
-  background: var(--mode-bg) url("assets/backgrounds/forest-glade-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+  background: var(--mode-bg) url("assets/backgrounds/forest-valley-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 body.run-focus .encounter-overlay,
 body.run-focus .mon-info-overlay,
 body.run-focus .mon-detail-overlay {
   background:
     var(--scanlines),
-    var(--mode-bg) url("assets/backgrounds/forest-glade-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
+    var(--mode-bg) url("assets/backgrounds/forest-valley-red.webp") var(--bg-pos) / var(--bg-size) no-repeat;
 }
 body.run-focus {
   --mode-bg:    #8f3b34;
@@ -4537,10 +4537,10 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
 }
 
 /* ── Drifting clouds (owner's pick, 2026-12-16) ───────────────────────────
-   The app screen no longer paints the flat forest-glade picture. The same
-   drawing is split into sky / clouds / trees (gen-forest-glade-layers.py), so
+   The app screen no longer paints the flat forest-valley picture. The same
+   drawing is split into sky / clouds / trees (gen-forest-valley-layers.py), so
    the clouds pass behind the mountains and trees. The encounter and mon-info
-   overlays still use the flat forest-glade-*.webp, with its still clouds.
+   overlays still use the flat forest-valley-*.webp, with its still clouds.
 
    .sky-art is the 2560x1440 picture, placed exactly where --bg-size/--bg-pos
    put the flat one; keep the three in step. Cloud numbers are in art blocks
@@ -4580,12 +4580,12 @@ body.run-focus .app-viewport { background: var(--mode-bg); }
   height: 1440px;
   overflow: hidden;
   image-rendering: pixelated;
-  background: url("assets/backgrounds/glade-sky-green.webp") 0 0 / 100% 100% no-repeat;
+  background: url("assets/backgrounds/valley-sky-green.webp") 0 0 / 100% 100% no-repeat;
 }
 .sky-trees {
   position: absolute;
   inset: 0;
-  background: url("assets/backgrounds/glade-trees-green.png") 0 0 / 100% 100% no-repeat;
+  background: url("assets/backgrounds/valley-trees-green.png") 0 0 / 100% 100% no-repeat;
 }
 .sky-cloud {
   position: absolute;
@@ -4602,8 +4602,8 @@ body.run-focus .app-viewport { background: var(--mode-bg); }
   from { transform: translateX(calc(var(--w) * var(--block) * -1)); }
   to   { transform: translateX(calc((622 - var(--w)) * var(--block))); }
 }
-body.run-focus .sky-art   { background-image: url("assets/backgrounds/glade-sky-red.webp"); }
-body.run-focus .sky-trees { background-image: url("assets/backgrounds/glade-trees-red.png"); }
+body.run-focus .sky-art   { background-image: url("assets/backgrounds/valley-sky-red.webp"); }
+body.run-focus .sky-trees { background-image: url("assets/backgrounds/valley-trees-red.png"); }
 body.run-focus .sky-cloud { background-image: url("assets/backgrounds/glade-clouds-red.png"); }
 .sky-cloud:nth-child(1) { --w: 87; --h: 21; --row: 13; --y: 95; --at: 0.1154; }
 .sky-cloud:nth-child(2) { --w: 48; --h: 7; --row: 43; --y: 116; --at: 0.1798; }
