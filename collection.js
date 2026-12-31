@@ -30,10 +30,9 @@ const Collection = (() => {
   // a card would be thrown away mid-flow.
   let tapArmed = null;              // null | 'blend' | 'smoothie'
   let tapHints = null;              // the pointer-device hint strings, saved on first use
-  // Matches the breakpoint style.css uses to switch the toolbar to its tap
-  // layout, so the wiring and the wording can never disagree about which
-  // input a given width is getting.
-  const tapMQ = window.matchMedia('(max-width: 479px)');
+  // Tap on any touch screen (sideways phones and tablets too) and on any
+  // window narrow enough for the phone layout; drag everywhere else.
+  const tapMQ = window.matchMedia('(max-width: 479px), (pointer: coarse)');
 
   // Mon-detail card state (individual caught mon)
   let detailReady = false;          // detail overlay listeners attached once

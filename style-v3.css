@@ -4641,3 +4641,516 @@ body.run-focus .sky-cloud { background-image: url("assets/backgrounds/glade-clou
   .app-header .logo-row, .bar-right { gap: 8px; }
   .section-tabs { gap: 6px; }
 }
+
+/* ── Phone layouts (2026-12-30) ───────────────────────────────────────────
+   From the 29-size mobile audit; each part picked by the owner. Three tiers:
+     upright phone   max-width: 479px
+     wild/caught     max-width: 820px, portrait (phones and small tablets)
+     sideways phone  max-height: 520px, landscape
+   app.js ("Phone sizing") measures the room left and publishes --S (mon stage),
+   --CF (sideways clock), --EW/--TW/--TY (wild mon) and --IW/--EN (after a
+   catch). The `html:root` prefix is there for its weight: these rules override
+   the phone tiers further up this file. */
+
+/* ═══ Small repairs ═══════════════════════════════════════ */
+html:root { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; --gut: 12px; }
+@media (max-width: 359px) { html:root { --gut: 8px; } }
+
+/* iPhones zoom the whole page in when a text box under 16px is tapped. */
+@media (max-width: 479px), (max-height: 520px) and (orientation: landscape), (pointer: coarse) {
+  html:root input[type="email"],
+  html:root input[type="text"],
+  html:root textarea { font-size: 16px; }
+  html:root .save-code-text { font-family: ui-monospace, Menlo, Consolas, monospace; line-height: 1.35; }
+  html:root input::placeholder,
+  html:root textarea::placeholder { font-family: var(--font-pixel); font-size: 10px; }
+  html:root .mon-detail-rename-btn { min-width: 40px; min-height: 40px; }
+  html:root .signup-title { padding-inline: 12px; }
+}
+@media (max-width: 479px) {
+  /* One side margin for everything, so all the boxes share an edge. */
+  html:root .screen { padding-left: var(--gut); padding-right: var(--gut); }
+  html:root .app-viewport .app-header { padding-left: var(--gut); padding-right: var(--gut); }
+  html:root .stats-strip { left: var(--gut); right: var(--gut); }
+
+  /* First visit: the caption stays clear of the "?" button. */
+  html:root #screen-timer .companion-name.is-prompt {
+    left: 50%; right: auto; width: calc(100vw - 156px); margin-left: calc(78px - 50vw);
+    font-size: 11px; line-height: 1.5; text-wrap: balance;
+  }
+  html:root .btn-timer-mode[data-long] .mode-label { font-size: 11px; white-space: nowrap; padding-right: 18px; letter-spacing: 0; }
+  html:root .btn-timer-mode[data-long] .mode-caret { right: 8px; }
+
+  /* Pomodex count: readable over the sunset. */
+  html:root #dex-count {
+    color: var(--cream); background: var(--panel-bg-strong-t); padding: 7px 12px; margin: 0 auto;
+    clip-path: var(--pixel-clip-xs); font-size: 11px; line-height: 1;
+  }
+  /* SMOOTHIES and the hints fit their boxes on narrow phones. */
+  html:root .zone-frame .blender-drop,
+  html:root .zone-frame .smoothie-box { padding-inline: 6px; gap: 6px; }
+  html:root .blender-label { letter-spacing: 0; }
+}
+@media (max-width: 379px) {
+  html:root .zone-icon-img { width: 40px; height: 40px; }
+  html:root .blender-label { font-size: 9px; }
+  html:root .btn-timer-mode[data-long] .mode-label { font-size: 9px; }
+}
+html:root .edp-count { white-space: nowrap; }
+/* The links you are not on were grey on a peach sky. */
+@media (max-width: 479px), (max-height: 520px) and (orientation: landscape) {
+  html:root .section-tab:not(:disabled) { color: #fff6e0; text-shadow: var(--px, 2px) var(--px, 2px) 0 rgba(6,24,16,.85); }
+}
+@media (max-width: 479px) {
+  html:root .encounter-dex-progress .edp-label { font-size: 11px; }
+  html:root .encounter-dex-progress .edp-count { font-size: 16px; }
+}
+/* Menus never run past the bottom of the screen. */
+html:root .settings-menu:not([hidden]),
+  html:root .mode-dropdown:not([hidden]) { max-height: calc(100dvh - var(--menu-top, 60px) - 8px); overflow-y: auto; }
+@media (max-height: 520px) and (orientation: landscape) {
+  html:root .settings-menu:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; }
+  html:root .settings-row { font-size: 10px; padding: 11px 12px; }
+  html:root .mode-option { white-space: nowrap; }
+}
+
+/* ═══ 1. Top bar, upright phones ═════════════════════════════ */
+@media (max-width: 479px) {
+  html:root .app-header .bar-right { width: 100%; gap: 6px; }
+  html:root .section-tabs { flex: 1; margin: 0; gap: 0; justify-content: space-between; }
+  html:root .section-tab { flex: 1 1 auto; justify-content: center; height: 44px; padding: 0 2px; letter-spacing: 0; font-size: 12px; }
+
+}
+@media (min-width: 375px) and (max-width: 419px) { html:root .section-tab { font-size: 13px; }  }
+@media (min-width: 420px) and (max-width: 479px) { html:root .section-tab { font-size: 14px; }  }
+@media (max-width: 345px) { html:root .section-tab { font-size: 10px; }  }
+
+/* ═══ 2. Mon box, upright phones ═════════════════════════════
+   The box takes the height that is left, and the mon and its platform are
+   sized to fit it whole (--S, set in app.js). */
+@media (max-width: 479px) {
+  html:root #screen-timer { gap: 0; padding-top: 0; padding-bottom: calc(var(--stats-reserve, 100px) + 6px); }
+  html:root #screen-timer > :first-child { margin-top: 6px; }
+
+  html:root #screen-timer .companion-wrap { flex: 1 1 0; min-height: 0; max-height: none; }
+  html:root #screen-timer .companion-area { padding: 0; justify-content: flex-end; min-height: 0; }
+  html:root #screen-timer .companion-stage {
+    width: var(--S, 180px); height: var(--S, 180px);
+    margin: 0 0 calc(var(--S, 180px) * .223 + var(--floor, 8px)); transform: none;
+  }
+  html:root #screen-timer #companion-canvas { width: 103.5%; height: 103.5%; margin-left: -51.75%; top: -.74%; }
+  html:root #screen-timer .companion-ground { width: 142.83%; height: 71.415%; bottom: -31.8%; }
+  html:root #screen-timer .companion-name { left: -70px; right: -70px; }
+  html:root .help-shadow { top: 10px; right: 10px; }
+  html:root .btn-help { min-width: 34px; min-height: 34px; font-size: 12px; }
+}
+
+/* ═══ 3. Clock row, upright phones ═════════════════════════ */
+@media (max-width: 479px) {
+  html:root #screen-timer .timer-display {
+    min-height: 0; height: clamp(62px, 13dvh, 104px); padding: 6px 10px 2px; justify-content: center;
+  }
+  html:root #screen-timer .timer-time { flex: 0 1 auto; font-size: min(calc(var(--sprite-px) * 28), 26vw); }
+  html:root #screen-timer .controls-group { padding: 4px 12px 10px; }
+  html:root #screen-timer .btn { min-height: 44px; }
+
+  /* minus on the left, plus on the right */
+  html:root #screen-timer .timer-display { justify-content: space-between; }
+  html:root .time-adjust { display: contents; }
+  html:root .timer-time { order: 2; }
+  html:root .time-adjust > :first-child { order: 3; }
+  html:root .time-adjust > :last-child { order: 1; }
+  html:root body.run-focus .time-adjust > * { opacity: 0; pointer-events: none; }
+  html:root .time-adjust .btn-adjust { min-width: 42px; min-height: 42px; font-size: 0; }
+  html:root .time-adjust .btn-adjust::before { font-size: 16px; line-height: 1; }
+  html:root #btn-time-plus::before { content: '+'; }
+  html:root #btn-time-minus::before { content: '-'; }
+  html:root .time-adjust .btn-shadow--sm,
+  html:root .time-adjust .pxb-sm,
+  html:root .time-adjust .btn-adjust { clip-path: var(--pixel-clip-xs); }
+
+}
+@media (max-width: 479px) and (max-height: 520px) {
+  html:root #screen-timer .timer-display { height: 52px; }
+
+  html:root #screen-timer .btn { min-height: 38px; }
+  html:root #screen-timer .controls-group { padding-bottom: 6px; }
+}
+
+/* ═══ 4. Stats bar, upright phones ═════════════════════════ */
+@media (max-width: 479px) {
+  html:root .stats-strip .stats-row { grid-template-areas: "tiles"; row-gap: 0; padding: 8px; }
+  html:root .stats-strip { bottom: 8px; }
+
+  html:root .stats-strip .stats-inline { gap: 6px; }
+
+}
+@media (max-width: 359px) {
+  html:root .stats-strip .stat-scope { font-size: 8px; padding-inline: 5px; letter-spacing: 0; }
+  html:root .stats-strip .stat-label { font-size: 8px; letter-spacing: 0; }
+  html:root .stats-strip .stat-item { padding-inline: 2px; }
+
+}
+
+/* ═══ 5. My Mons controls, upright phones ═══════════════════ */
+@media (max-width: 479px) {
+  /* the save button and the sort share one row */
+  html:root #screen-mymons .collection-header { grid-template-columns: minmax(0, 1fr) auto; column-gap: 6px; row-gap: 0; padding: 0; }
+  html:root #screen-mymons .collection-header > .btn-save-code { grid-column: 1; justify-self: stretch; font-size: 10px; padding: 0 6px; min-height: 38px; letter-spacing: 0; }
+  html:root #screen-mymons .collection-header > .collection-header-end { grid-column: 2; margin: 0; }
+  html:root #btn-mymons-sort { min-height: 38px; padding-block: 0; }
+  html:root .screen { padding-top: 6px; }
+  html:root .mymons-top { gap: 6px; padding-bottom: 0; }
+
+  html:root #screen-mymons .collection-header > .btn-save-code { white-space: nowrap; }
+
+  /* BLEND and SMOOTHIES become slim buttons */
+  html:root .zone-frame .blender-drop,
+  html:root .zone-frame .smoothie-box { padding: 4px 8px; min-height: 44px; }
+  html:root .zone-icon-img { width: 34px; height: 34px; }
+  html:root .zone-text { align-items: flex-start; text-align: left; }
+  html:root .zone-frame :not(.armed) > .zone-text .blender-hint,
+  html:root .zone-frame :not(.armed) > .zone-text .smoothie-hint { display: none; }
+
+  /* the stats bar steps aside on My Mons and the Pomodex */
+  html:root #screen-mymons.active ~ .stats-strip,
+  html:root #screen-dex.active ~ .stats-strip { display: none; }
+  html:root #screen-mymons .grid-frame,
+  html:root #screen-dex .grid-frame { margin-bottom: 0; }
+
+}
+
+/* ═══ 6. Mon grid, upright phones ═══════════════════════════ */
+@media (max-width: 479px) {
+  html:root .grid-frame .panel-plate { padding: 8px 4px; }
+  html:root #screen-mymons .grid-frame .mymons-scroll,
+  html:root #screen-dex .grid-frame .mymons-scroll { padding: 0; }
+  html:root .collection-grid { column-gap: 0; }
+  html:root .mon-card { padding: 4px 1px 10px; }
+  html:root .mon-card-name { letter-spacing: 0; margin-top: 8px; }
+
+}
+@media (min-width: 390px) and (max-width: 479px) { html:root .mon-card-name { font-size: 9px; } html:root .mon-card-pallvl { font-size: 9px; } }
+@media (max-width: 359px) { html:root .mon-card-name { font-size: 7px; } }
+
+/* ═══ 7. Wild mon, any upright screen up to a small tablet ══ */
+@media (max-width: 820px) and (orientation: portrait) {
+  html:root .encounter-overlay { padding: 14px var(--gut, 12px) 12px; justify-content: flex-start; gap: 8px; overflow: hidden; }
+  html:root .encounter-overlay > .logo { flex: 0 0 auto; }
+  html:root .encounter-body { padding-top: 0; gap: 8px; justify-content: center; }
+  html:root .encounter-arena-wrap { flex: 1 1 0; min-height: 0; }
+  html:root .encounter-arena-wrap > .panel-rail { height: 100%; }
+  html:root .encounter-arena { height: 100%; min-height: 0; padding: 14px 10px; gap: 8px; justify-content: space-between; }
+  html:root .encounter-stage { flex: 0 1 auto; width: var(--EW, 100%); max-width: none; margin: auto 0; }
+  html:root #encounter-canvas { max-width: none; }
+  html:root .encounter-topbar { width: auto; margin-inline: calc((100% - var(--TW, 100%)) / 2); transform: translateY(var(--TY, 0px)); }
+  html:root .encounter-msg,
+  html:root .encounter-sub,
+  html:root .encounter-dex-progress { flex: 0 0 auto; }
+  html:root .encounter-controls-wrap { flex: 0 0 auto; }
+  html:root .encounter-controls .btn { min-height: 52px; font-size: 13px; }
+  html:root .encounter-sub { font-size: 15px; line-height: 1.3; }
+  html:root .encounter-share-msg:empty { display: none; }
+
+  /* no boxes, the forest is the scene */
+  html:root .encounter-arena-wrap,
+  html:root .encounter-arena-wrap > .panel-rail,
+  html:root .encounter-arena { background: none; box-shadow: none; clip-path: none; padding: 0; }
+  html:root .encounter-controls-wrap,
+  html:root .encounter-controls-wrap > .panel-rail,
+  html:root .encounter-controls { background: none; box-shadow: none; clip-path: none; padding: 0; }
+  html:root .encounter-msg {
+    align-self: stretch; background: var(--panel-bg-strong-t); clip-path: var(--pixel-clip); padding: 14px 10px;
+  }
+  html:root .encounter-sub:not(:empty) { background: var(--panel-bg-strong-t); clip-path: var(--pixel-clip-xs); padding: 10px 12px; }
+  html:root .encounter-dex-progress { background: var(--panel-bg-strong-t); clip-path: var(--pixel-clip-xs); padding: 9px 12px; margin: 0; }
+  html:root .encounter-arena { gap: 10px; }
+  html:root .encounter-stage { margin: auto 0 0; }
+  html:root .encounter-controls { gap: 8px; }
+}
+/* The logo is the first thing to go when height is short. */
+@media (max-width: 820px) and (orientation: portrait) and (max-height: 620px) {
+  html:root .encounter-overlay > .logo { display: none; }
+  html:root .encounter-overlay { padding-top: 8px; padding-bottom: 8px; }
+  html:root .encounter-arena { padding: 10px 8px; gap: 4px; }
+  html:root .encounter-controls { padding: 8px 10px; }
+}
+
+/* ═══ 8. After a catch, upright ════════════════════════════ */
+@media (max-width: 820px) and (orientation: portrait) {
+  html:root .mon-info-overlay { justify-content: flex-start; padding: 26px calc(var(--gut, 12px) + 12px) 24px; gap: 8px; }
+  /* the same dark glass as every other screen, so the name reads on the sky */
+  html:root .mon-info-overlay::before { content: ''; position: absolute; z-index: -1; inset: 12px max(var(--gut, 12px), 50% - 320px); background: var(--panel-bg-strong-t); clip-path: var(--pixel-clip); }
+  html:root .mon-info-dexnum { font-size: 11px; opacity: 1; color: var(--cream); }
+  html:root #mon-info-canvas { margin: auto 0; }
+  html:root #mon-info-type { transform: scale(1.25); margin-block: 3px !important; }
+  html:root #mon-info-canvas { border: 0; width: var(--IW, 200px); height: var(--IW, 200px); flex: 0 0 auto; }
+  html:root .mon-info-name { font-size: 20px; }
+  html:root .mon-info-evo-section { padding: 8px; border-radius: 0; border: 0; background: var(--panel-bg-strong-t); clip-path: var(--pixel-clip-xs); flex: 0 0 auto; }
+  html:root .mon-info-evo-title { margin-bottom: 6px; }
+  html:root .evo-node-name,
+  html:root .evo-node-label { font-size: 8px; max-width: 96px; }
+  html:root .next-session-btns:not([hidden]) { width: 100%; max-width: 480px; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  html:root .next-session-btns > .pxb:first-child { grid-column: 1 / -1; }
+  html:root .next-session-btns .next-session-btn { min-height: 48px; font-size: 13px; padding-inline: 6px; }
+  html:root .next-session-btns > .pxb:not(:first-child) .next-session-btn { font-size: 11px; line-height: 1.35; }
+}
+@media (min-width: 600px) and (max-width: 820px) and (orientation: portrait) {
+  html:root .mon-info-overlay { padding: 48px 0 44px; }
+  html:root .mon-info-dexnum { font-size: 14px; }
+  html:root .mon-info-name { font-size: 32px; }
+  html:root .evo-node canvas { width: 96px !important; height: 96px !important; }
+  html:root .evo-node-name,
+  html:root .evo-node-label { font-size: 11px; max-width: 130px; }
+  html:root .next-session-btns .next-session-btn { min-height: 56px; font-size: 15px !important; }
+}
+@media (min-width: 600px) and (max-width: 820px) and (orientation: portrait) {
+  html:root .encounter-msg { font-size: 24px; }
+  html:root .encounter-sub { font-size: 18px; }
+  html:root .encounter-topbar .encounter-level,
+  html:root .encounter-topbar .type-badge { font-size: 13px; padding: 10px 14px; }
+  html:root .encounter-controls .btn { min-height: 60px; font-size: 16px; }
+}
+@media (max-width: 345px) and (orientation: portrait) {
+  html:root .next-session-btns > .pxb:not(:first-child) .next-session-btn { font-size: 10px; letter-spacing: 0; padding-inline: 2px; }
+  html:root .encounter-sub { font-size: 12px; }
+  html:root .encounter-msg { font-size: 16px; }
+}
+@media (max-width: 479px) and (max-height: 600px) {
+  html:root .mon-info-overlay::before { inset: 6px var(--gut, 8px); }
+  html:root .mon-info-evo-title { display: none; }
+  html:root .mon-info-overlay { gap: 5px; padding-top: 14px; padding-bottom: 14px; }
+  html:root .evo-node canvas { width: 44px !important; height: 44px !important; }
+}
+@media (max-width: 345px) {
+  html:root #screen-mymons .collection-header > .btn-save-code { font-size: 9px; padding: 0 2px; }
+}
+
+/* ═══ 9. Timer ══════════════════════════════════════════════ */
+@media (max-height: 520px) and (orientation: landscape) {
+  html:root .app-viewport .app-header { padding: 4px 12px 0; }
+  html:root .app-header .logo-row { min-height: 40px; }
+  html:root .app-header .logo-row .logo-pomo,
+  html:root .app-header .logo-row .logo-mons { font-size: 14px; }
+  html:root .app-header .logo-row .logo-tomato-img { height: 26px; }
+  html:root .section-tab { height: 40px; font-size: 12px; padding: 0 6px; }
+  html:root .bar-right { gap: 8px; }
+  html:root .section-tabs { gap: 8px; }
+  html:root .btn-audio { min-width: 36px; min-height: 36px; }
+
+  html:root #screen-timer {
+    zoom: 1; max-width: none; flex-direction: row; align-items: stretch; justify-content: center; gap: 8px;
+    padding: 4px 12px calc(var(--stats-reserve, 50px) + 2px); overflow: hidden;
+  }
+  html:root #screen-timer > :first-child { margin-top: 0; }
+  html:root #screen-timer .companion-wrap { flex: 1 1 42%; width: auto; min-width: 0; max-height: none; margin: 0; }
+  html:root #screen-timer .combined-timer-wrap { flex: 1 1 58%; width: auto; min-width: 0; }
+  html:root #screen-timer .panel-rail { height: 100%; }
+  html:root #screen-timer .companion-area { height: 100%; padding: 0; justify-content: flex-end; }
+  html:root #screen-timer .companion-stage {
+    width: var(--S, 100px); height: var(--S, 100px); transform: none;
+    margin: 0 0 calc(var(--S, 100px) * .223 + var(--floor, 6px));
+  }
+  html:root #screen-timer #companion-canvas { position: absolute; left: 50%; width: 103.5%; height: 103.5%; margin-left: -51.75%; top: -.74%; }
+  html:root #screen-timer .companion-ground { width: 142.83%; height: 71.415%; bottom: -31.8%; }
+  html:root #screen-timer .companion-name { left: -70px; right: -70px; }
+  html:root #screen-timer .companion-name.is-prompt { left: 50%; right: auto; width: 150px; margin-left: -75px; font-size: 11px; line-height: 1.5; white-space: normal; }
+  html:root .companion-ring { display: none; }
+  html:root .help-shadow { top: 8px; right: 8px; }
+  html:root .btn-help { min-width: 32px; min-height: 32px; font-size: 12px; }
+
+  /* clock: as big as the box allows (--CF, set in app.js) */
+  html:root #screen-timer .panel-plate { height: 100%; display: flex; flex-direction: column; }
+  html:root #screen-timer .timer-display { flex: 1 1 0; min-height: 0; padding: 4px 10px; justify-content: space-between; border: 0; }
+  html:root #screen-timer .timer-time { flex: 0 1 auto; order: 2; font-size: var(--CF, 84px); text-shadow: calc(var(--CF, 84px) / 28) calc(var(--CF, 84px) / 28) 0 var(--outline-t); }
+  html:root .time-adjust { display: contents; }
+  html:root .time-adjust > :first-child { order: 3; }
+  html:root .time-adjust > :last-child { order: 1; }
+  html:root body.run-focus .time-adjust > * { opacity: 0; pointer-events: none; }
+  html:root #screen-timer .btn-adjust { min-width: 40px; min-height: 40px; padding: 0; font-size: 0; }
+  html:root #screen-timer .btn-adjust::before { font-size: 16px; line-height: 1; }
+  html:root #btn-time-plus::before { content: '+'; }
+  html:root #btn-time-minus::before { content: '-'; }
+  html:root #screen-timer .controls-group { flex: 0 0 auto; padding: 0 10px 8px; margin: 0; }
+  html:root #screen-timer .timer-controls,
+  html:root #screen-timer .timer-bottom-row { gap: 6px; }
+  html:root #screen-timer .btn { min-height: 42px; font-size: 12px; padding: 6px 10px; }
+  html:root #screen-timer .mode-label { white-space: nowrap; padding-right: 14px; }
+  html:root .btn-timer-mode .mode-caret { right: 8px; }
+
+  /* stats: one slim line */
+  html:root .stats-strip { left: 12px; right: 12px; bottom: 6px; padding: var(--px); }
+  html:root .stats-strip,
+  html:root .stats-strip .panel-rail,
+  html:root .stats-strip .panel-plate { clip-path: var(--pixel-clip-xs); }
+  html:root .stats-strip .stats-row { display: flex; align-items: center; gap: 12px; padding: 2px 10px; }
+  html:root .stats-strip .level-badge { padding: 6px 8px; font-size: 10px; }
+  html:root .stats-strip .stats-xp { flex: 1 1 0; width: auto; min-width: 0; }
+  html:root .stats-strip .xp-text { display: none; }
+  html:root .stats-strip .exp-bar-wrap { height: 12px; }
+  html:root .stats-strip .stats-row > .stats-inline { width: auto; flex: 0 0 auto; align-items: center; gap: 10px; }
+  html:root .stats-strip .stats-row > .stats-inline .stat-frame { flex: 0 0 auto; background: none; padding: 0; clip-path: none; }
+  html:root .stats-strip .stat-frame .glass-back { display: none; }
+  html:root .stats-strip .stat-item { display: inline-flex; flex-direction: row; align-items: baseline; gap: 5px; padding: 0; background: none; box-shadow: none; clip-path: none; }
+  html:root .stats-strip .stat-scope { display: inline-grid; min-height: 28px; align-items: center; font-size: 9px; }
+  html:root .stats-strip .stat-label { display: block; font-size: 8px; letter-spacing: 0; }
+  html:root .stats-strip .stat-val { font-size: 12px; }
+  html:root .stat-scope-ghosts { display: none; }
+  html:root .scroll-cue { display: none !important; }
+
+}
+/* The shortest phones get one row of buttons. */
+@media (max-height: 290px) and (orientation: landscape) {
+  html:root #screen-timer .timer-controls { display: flex; }
+  html:root #screen-timer .timer-bottom-row { display: contents; }
+  html:root #screen-timer .timer-controls > .pxb { order: 2; flex: 1.2 1 0; }
+  html:root #screen-timer .timer-bottom-row > :first-child { order: 1; flex: 1.2 1 0; }
+  html:root #screen-timer .timer-bottom-row > :last-child { order: 3; flex: 1 1 0; }
+  html:root #screen-timer .btn { font-size: 10px; padding-inline: 4px; letter-spacing: 0; min-height: 38px; }
+  html:root .section-tab { font-size: 11px; }
+  html:root #screen-timer .btn-timer-mode[data-long] .mode-label { font-size: 8px; letter-spacing: 0; padding-right: 10px; }
+  html:root #screen-timer .btn-timer-mode[data-long] .mode-caret { right: 5px; }
+  html:root #screen-timer .companion-name.is-prompt { width: 130px; margin-left: -82px; font-size: 10px; }
+}
+
+/* ═══ 10. My Mons and Pomodex ═══════════════════════════ */
+@media (max-height: 520px) and (orientation: landscape) {
+  html:root #screen-mymons.active ~ .stats-strip,
+  html:root #screen-dex.active ~ .stats-strip { display: none; }
+  html:root .app-viewport:not(:has(#screen-timer.active)) .app-header { padding: 4px 12px 0; }
+  html:root .app-viewport:not(:has(#screen-timer.active)) .logo-row { min-height: 40px; }
+  html:root #screen-mymons.active,
+  html:root #screen-dex.active { max-width: none; padding: 4px 12px 8px; }
+  html:root #screen-mymons .grid-frame,
+  html:root #screen-dex .grid-frame { margin-bottom: 0; min-width: 0; }
+  html:root .collection-grid { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+  html:root .grid-frame .panel-plate { padding: 8px 4px 8px 8px; }
+  html:root .mon-card { padding: 2px 2px 10px; }
+  html:root .mon-card canvas { width: 96px; height: auto; }
+  html:root .mon-card-shadow { width: 48px; height: 8px; margin-top: -5px; }
+  html:root .mon-card-name { letter-spacing: 0; }
+  html:root .mymons-top { padding: 0; gap: 6px; }
+  /* the count sits in the top bar, between the name and the links */
+  html:root #screen-dex.active { position: static; }
+  html:root #screen-dex .collection-header { position: absolute; z-index: 60; top: 24px; left: calc(50% - 74px); width: auto; padding: 0; margin: 0; transform: translate(-50%, -50%); pointer-events: none; }
+  html:root #dex-count { color: var(--cream); background: #0f3a2a; padding: 7px 12px; clip-path: var(--pixel-clip-xs); font-size: 11px; line-height: 1; margin: 0; }
+  html:root #btn-mymons-sort,
+  html:root #btn-save-code { min-height: 36px; padding-block: 0; font-size: 10px; letter-spacing: 0; }
+
+  /* controls in a column on the left */
+  html:root #screen-mymons.active { flex-direction: row; align-items: stretch; gap: 8px; }
+  html:root #screen-mymons .mymons-top { width: 178px; flex: 0 0 auto; overflow-y: auto; }
+  html:root #screen-mymons .collection-header { display: flex; flex-direction: column; align-items: stretch; gap: 6px; padding: 0; }
+  html:root #btn-save-code { white-space: normal; line-height: 1.3; min-height: 42px; padding: 0 8px; }
+  html:root #screen-mymons .collection-header > .collection-header-end { margin: 0; justify-self: stretch; }
+  html:root .pxb-sort,
+  html:root #btn-mymons-sort { width: 100%; }
+  html:root .blender-zone { flex-direction: column; gap: 6px; flex: 1; min-height: 0; }
+  html:root .zone-frame { min-height: 48px; max-height: 84px; }
+  html:root .zone-frame > .panel-rail { width: 100%; }
+  html:root .zone-frame .blender-drop,
+  html:root .zone-frame .smoothie-box { padding: 2px 8px; gap: 8px; }
+  html:root .zone-icon-img { width: 36px; height: 36px; transform: none; }
+  html:root .blender-label { font-size: 10px; letter-spacing: 0; }
+  html:root .smoothie-badge { top: auto; bottom: -3px; right: -8px; }
+  html:root .zone-text .blender-hint,
+  html:root .zone-text .smoothie-hint { font-size: 7px; }
+
+}
+@media (max-height: 290px) and (orientation: landscape) {
+  html:root .zone-frame { min-height: 34px; }
+  html:root .zone-icon-img { width: 26px; height: 26px; }
+  html:root .zone-text .blender-hint,
+  html:root .zone-text .smoothie-hint { display: none; }
+  html:root #btn-save-code { min-height: 34px; font-size: 9px; }
+  html:root #btn-mymons-sort { min-height: 30px; }
+  html:root .mymons-top,
+  html:root .blender-zone,
+  html:root #screen-mymons .collection-header { gap: 4px; }
+}
+
+/* ═══ 11. Wild mon, and after a catch ═══════════════════ */
+@media (max-height: 520px) and (orientation: landscape) {
+  html:root .encounter-overlay { padding: 8px 12px; overflow: hidden; }
+  html:root .encounter-overlay > .logo { display: none; }
+  html:root .encounter-body { padding: 0; display: grid; grid-template-columns: 54% 1fr; grid-template-rows: minmax(0, 1fr) auto; gap: 0; }
+  html:root .encounter-arena-wrap { grid-area: 1 / 1 / 3 / 3; max-width: none; height: 100%; }
+  html:root .encounter-arena-wrap > .panel-rail { height: 100%; }
+  html:root .encounter-arena { height: 100%; max-width: none; padding: 8px 12px; display: grid; grid-template-columns: 54% 1fr; grid-template-rows: 1fr auto auto 1fr var(--ctlh, 66px); gap: 6px 12px; align-items: center; }
+  html:root .encounter-stage { grid-area: 1 / 1 / 6 / 2; width: var(--EW, 100%); max-width: none; justify-self: center; position: relative; }
+  html:root .encounter-stage #encounter-canvas { width: 100%; height: auto; max-width: none; }
+  html:root .encounter-topbar { position: absolute; z-index: 2; top: 0; left: 0; right: 0; margin: 0; }
+  html:root .encounter-topbar .encounter-level-frame { transform: none; }
+  html:root .encounter-topbar .encounter-tags { transform: none; }
+  html:root .encounter-msg { grid-area: 2 / 2; font-size: 18px; }
+  html:root .encounter-sub { grid-area: 3 / 2; font-size: 13px; line-height: 1.3; min-height: 0; }
+  html:root .encounter-dex-progress { grid-area: 4 / 2; align-self: start; margin: 0; }
+  html:root .encounter-dex-progress .edp-count { font-size: 16px; white-space: nowrap; }
+  html:root .encounter-controls-wrap { grid-area: 2 / 2; z-index: 2; background: none; clip-path: none; padding: 0 12px 10px 0; }
+  html:root .encounter-controls-wrap > .panel-rail { background: none; clip-path: none; padding: 0; box-shadow: none; }
+  html:root .encounter-controls { background: none; clip-path: none; padding: 0; margin: 0; gap: 8px; flex-wrap: nowrap; box-shadow: none; }
+  html:root .encounter-controls .btn { min-height: 48px; font-size: 12px; padding: 6px; white-space: nowrap; letter-spacing: 0; }
+  html:root .encounter-share-msg:empty { display: none; }
+
+  html:root .mon-info-overlay.active { display: grid; grid-template-columns: 1fr 1.1fr; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 4px 20px; padding: 20px 28px; align-items: center; justify-items: center; overflow: hidden; }
+  html:root .mon-info-overlay::before { content: ''; position: absolute; z-index: -1; inset: 8px 12px; background: var(--panel-bg-strong-t); clip-path: var(--pixel-clip); }
+  html:root .mon-info-dexnum { grid-area: 1 / 1; font-size: 11px; opacity: 1; color: var(--cream); }
+  html:root #mon-info-type { grid-area: 2 / 1; margin: 0 !important; transform: scale(1.2); }
+  html:root .mon-info-name { grid-area: 3 / 1; font-size: 22px; }
+  html:root #mon-info-canvas { grid-area: 4 / 1; border: 0; width: var(--IW, 180px); height: var(--IW, 180px); }
+  html:root .mon-info-evo-section { grid-area: 1 / 2 / 5 / 3; align-self: start; width: 100%; margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+  html:root .mon-info-evo-title { display: none; }
+  html:root .evo-node canvas { width: var(--EN, 56px) !important; height: var(--EN, 56px) !important; }
+  html:root .evo-node-name,
+  html:root .evo-node-label { font-size: 8px; max-width: 100px; }
+  html:root .mon-info-overlay > .pxb { grid-area: 1 / 2 / 5 / 3; align-self: end; }
+  html:root .next-session-btns:not([hidden]) { grid-area: 1 / 2 / 5 / 3; align-self: end; width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  html:root .next-session-btns > .pxb:first-child { grid-column: 1 / -1; }
+  html:root .next-session-btns .next-session-btn { min-height: 46px; font-size: 12px; padding: 4px 6px; }
+  html:root .next-session-btns > .pxb:not(:first-child) .next-session-btn { font-size: 10px; line-height: 1.35; }
+}
+@media (max-height: 290px) and (orientation: landscape) {
+  html:root .encounter-msg { font-size: 14px; }
+  html:root .encounter-controls .btn { min-height: 42px; font-size: 10px; }
+  html:root .mon-info-name { font-size: 18px; }
+  html:root .next-session-btns .next-session-btn { min-height: 40px; }
+}
+@media (max-height: 520px) and (max-width: 740px) and (orientation: landscape) {
+  html:root .encounter-msg { font-size: 16px; }
+}
+@media (max-height: 520px) and (max-width: 610px) and (orientation: landscape) {
+  html:root .encounter-msg { font-size: 14px; }
+  html:root .encounter-sub { font-size: 11px; }
+  html:root .settings-row { font-size: 9px; line-height: 1.4; letter-spacing: 0; }
+  html:root #dex-count { font-size: 9px; padding: 6px 4px; letter-spacing: 0; white-space: nowrap; }
+  html:root #screen-dex .collection-header { left: calc(50% - 82px); }
+
+}
+
+/* Mode menu: as wide as its longest line when the button is narrow. */
+@media (max-height: 520px) and (orientation: landscape) {
+  html:root .mode-dropdown { min-width: max-content; }
+  html:root .mon-info-evo-chain { flex-wrap: nowrap; gap: 4px; }
+}
+
+/* Japanese in the phone layouts: the sizes above suit the English face only
+   (see the html:lang(ja) block further up). */
+@media (max-width: 479px), (max-height: 520px) and (orientation: landscape) {
+  html:root:lang(ja) .section-tab { font-size: 13px; }
+  html:root:lang(ja) .stats-strip .stat-label { font-size: 10px; }
+  html:root:lang(ja) #mymons-sort-label,
+  html:root:lang(ja) #screen-mymons .collection-header > .btn-save-code,
+  html:root:lang(ja) .zone-frame .blender-label { font-size: 11px; }
+  html:root:lang(ja) .zone-frame .blender-hint,
+  html:root:lang(ja) .zone-frame .smoothie-hint { font-size: 10px; }
+  html:root:lang(ja) .settings-row { font-size: 12px; }
+  html:root:lang(ja) .btn-timer-mode[data-long] .mode-label { font-size: 11px; }
+}
+@media (max-width: 820px) and (orientation: portrait), (max-height: 520px) and (orientation: landscape) {
+  html:root:lang(ja) .evo-node-label,
+  html:root:lang(ja) .mon-info-evo-title,
+  html:root:lang(ja) #mon-info-type .type-badge { font-size: 10px; }
+}
+@media (max-width: 345px) {
+  html:root:lang(ja) #screen-timer .companion-name.is-prompt { line-height: 1.15; }
+}

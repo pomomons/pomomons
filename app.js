@@ -259,7 +259,7 @@ const MODE_LABELS = { focus: T('FOCUS SESSION'), short: T('SHORT BREAK'), long: 
 // the 479px breakpoint the rest of the phone layout uses, focus goes by its
 // short name. The breaks are short enough already and keep their full names.
 const MODE_LABELS_NARROW = { ...MODE_LABELS, focus: T('FOCUS') };
-const narrowLabels = window.matchMedia('(max-width: 479px)');
+const narrowLabels = window.matchMedia('(max-width: 479px), (max-height: 520px) and (orientation: landscape)');
 const modeLabel = mode => (mode === 'focus' && firstCatchTrial) ? T('FIRST CATCH')
   : (narrowLabels.matches ? MODE_LABELS_NARROW : MODE_LABELS)[mode];
 
@@ -1558,6 +1558,138 @@ elColon.style.animationPlayState = 'paused';
 elColon.style.opacity = '1';
 CompanionCanvas.init(document.getElementById('companion-canvas'));
 
+// ── Phone sizing ──────────────────────────────────────────
+// Numbers the phone layouts at the end of style-v3.css need and CSS can't
+// work out. Phones used to be fitted by shrinking the whole timer screen
+// (below), buttons and all; now the buttons keep their size and only the mon
+// and the sideways clock follow the room that is left. The media queries
+// match the ones in the stylesheet.
+const uprightPhone  = window.matchMedia('(max-width: 479px)');
+const portraitSmall = window.matchMedia('(max-width: 820px) and (orientation: portrait)');
+const sidewaysPhone = window.matchMedia('(max-height: 520px) and (orientation: landscape)');
+
+function setRootPx(name, px) {
+  const root = document.documentElement.style, v = px + 'px';
+  if (root.getPropertyValue(name) !== v) root.setProperty(name, v);
+}
+function innerBox(el) {
+  const c = getComputedStyle(el);
+  return { w: el.clientWidth  - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight),
+           h: el.clientHeight - parseFloat(c.paddingTop)  - parseFloat(c.paddingBottom) };
+}
+
+function sizePhoneTimer() {
+  if (!uprightPhone.matches && !sidewaysPhone.matches) return;
+  const area = document.querySelector('#screen-timer .companion-area');
+  if (!area || !area.clientHeight) return;
+  // Measured with a small stage, so the last size can't prop the box open.
+  // Platform and mon together are 1.223 stages tall and 1.4283 wide.
+  setRootPx('--S', 40);
+  const a = innerBox(area), floor = a.h < 170 ? 5 : 10;
+  const S = Math.max(60, Math.floor(Math.min((a.h - floor - 2) / 1.223, (a.w - 6) / 1.4283, 270)));
+  // Spare height on tall phones: a third of it goes under the platform.
+  const spare = uprightPhone.matches ? Math.max(0, a.h - floor - S * 1.3 - 24) : 0;
+  setRootPx('--floor', Math.round(floor + spare * .33));
+  setRootPx('--S', S);
+  if (!sidewaysPhone.matches) return;
+  // Clock digits: whole device pixels per font pixel, as many as fit.
+  const row = innerBox(document.querySelector('#screen-timer .timer-display'));
+  const dpr = window.devicePixelRatio || 1;
+  let buttons = 0;
+  document.querySelectorAll('#screen-timer .time-adjust > *').forEach(b => { buttons += b.offsetWidth; });
+  setRootPx('--CF', 28);
+  const wide = Math.max(document.querySelector('.timer-time').scrollWidth, 58);
+  const room = Math.min((row.w - buttons - 16) / wide, (row.h - 6) / 15);
+  setRootPx('--CF', Math.max(28, Math.floor(room * dpr) / dpr * 28));
+}
+
+// Wild mon: the picture is as big as the space between the words allows.
+function sizePhoneWild() {
+  if (!document.getElementById('encounter-overlay').classList.contains('active')) return;
+  if (!portraitSmall.matches && !sidewaysPhone.matches) return;
+  const arena = document.querySelector('.encounter-arena');
+  const stage = document.querySelector('.encounter-stage');
+  const a = innerBox(arena);
+  if (sidewaysPhone.matches) {
+    setRootPx('--ctlh', document.querySelector('.encounter-controls-wrap').offsetHeight - 4);
+    setRootPx('--EW', Math.floor(Math.min(a.w * .54, a.h * 480 / 380)));
+    return;
+  }
+  const gap = parseFloat(getComputedStyle(arena).rowGap) || 0;
+  let used = 0;
+  for (const c of arena.children) if (c !== stage && c.offsetHeight) used += c.offsetHeight + gap;
+  const bar = document.querySelector('.encounter-topbar');
+  const h = a.h - Math.max(used, 60) - bar.offsetHeight - 8;
+  const width = Math.floor(Math.max(150, Math.min(window.innerWidth * 1.12, h * 480 / 380, 600)));
+  setRootPx('--EW', width);
+  // Level and type sit right under the headline, inside the side margins.
+  setRootPx('--TW', Math.min(width, a.w));
+  setRootPx('--TY', 0);
+  const msg = document.querySelector('.encounter-msg').getBoundingClientRect();
+  setRootPx('--TY', Math.round(msg.bottom + 8 - bar.getBoundingClientRect().top));
+}
+
+// The card after a catch (and from the Pomodex): the mon takes what's left.
+function sizePhoneInfo() {
+  const card = document.getElementById('mon-info-overlay');
+  if (!card.classList.contains('active')) return;
+  if (sidewaysPhone.matches) {
+    const r = innerBox(card);
+    let words = 0, buttons = 0;
+    for (const k of ['dexnum', 'type', 'name']) words += document.getElementById('mon-info-' + k).offsetHeight + 4;
+    for (const c of [...card.children].slice(-2)) buttons = Math.max(buttons, c.offsetHeight);
+    setRootPx('--IW', Math.floor(Math.min(r.w * .42, 280, r.h - words)));
+    // Evolution pictures: what the buttons leave, then smaller until the whole
+    // line sits on one row beside the mon.
+    const line = card.querySelector('.mon-info-evo-chain');
+    let en = Math.floor(Math.max(30, Math.min(84, r.h - buttons - 62)));
+    setRootPx('--EN', en);
+    while (line && en > 30 && line.scrollWidth > line.clientWidth) setRootPx('--EN', en -= 4);
+  } else if (portraitSmall.matches) {
+    setRootPx('--IW', 60);
+    const kids = [...card.children].filter(c => c.offsetHeight);
+    const used = kids.reduce((n, c) => n + c.offsetHeight, 0) + 8 * (kids.length + 1) - 60 + 5;
+    setRootPx('--IW', Math.floor(Math.max(96, Math.min(420, window.innerWidth * .74, innerBox(card).h - used))));
+  }
+}
+
+const sizePhoneOverlays = () => { sizePhoneWild(); sizePhoneInfo(); };
+window.addEventListener('resize', sizePhoneOverlays);
+{
+  // Re-measure when either overlay opens or its words and buttons change.
+  const seen = new MutationObserver(() => requestAnimationFrame(sizePhoneOverlays));
+  for (const id of ['encounter-overlay', 'mon-info-overlay'])
+    seen.observe(document.getElementById(id), { attributes: true, attributeFilter: ['class'] });
+  for (const id of ['encounter-controls', 'encounter-sub', 'encounter-dex-progress', 'encounter-msg'])
+    seen.observe(document.getElementById(id), { attributes: true, childList: true, subtree: true, attributeFilter: ['hidden'] });
+
+  // "FIRST CATCH" is longer than "FOCUS": let the stylesheet know.
+  const long = () => {
+    const l = btnMode.querySelector('.mode-label');
+    btnMode.toggleAttribute('data-long', !!l && l.textContent.length > 8);
+  };
+  new MutationObserver(long).observe(btnMode, { childList: true, subtree: true, characterData: true });
+  long();
+
+  // Menus open under their button, or above it when that is where the room
+  // is. --menu-top lets the stylesheet stop them at the edge of the screen.
+  const MENUS = { 'settings-menu': 'btn-settings', 'mode-dropdown': 'btn-mode', 'mymons-sort-menu': 'btn-mymons-sort' };
+  const placeMenus = () => {
+    for (const id in MENUS) {
+      const m = document.getElementById(id);
+      if (m.hidden) continue;
+      const b = document.getElementById(MENUS[id]).getBoundingClientRect();
+      const below = window.innerHeight - b.bottom - 14, need = m.scrollHeight + 6;
+      const top = need > below && b.top > below ? Math.max(8, b.top - need - 6) : b.bottom + 6;
+      m.style.top = top + 'px';
+      m.style.setProperty('--menu-top', top + 'px');
+    }
+  };
+  for (const id in MENUS)
+    new MutationObserver(placeMenus).observe(document.getElementById(id), { attributes: true, attributeFilter: ['hidden'] });
+  window.addEventListener('resize', placeMenus);
+}
+
 // ── Timer screen fit ──────────────────────────────────────
 // The two panels hold their natural height on purpose (see the "neither one
 // flexes" comment in style-v3.css: letting them shrink clipped the timer
@@ -1620,6 +1752,7 @@ let lastFit = 1;
 function fitTimerScreen(settling) {
   updateStatsReserve();
   if (!timerScreen || !timerScreen.classList.contains('active')) return;
+  sizePhoneTimer();
 
   timerScreen.style.setProperty('--timer-fit', '1');
 

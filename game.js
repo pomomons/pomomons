@@ -3,6 +3,7 @@
 // Canvas filter for the "dark" variant — a very rare, darkened black/black-grey
 // version of any mon (analogous to shiny, but shadowy instead of golden).
 const DARK_FILTER = 'brightness(0.28) grayscale(0.9) contrast(1.15)';
+const SHINY_FILTER = 'hue-rotate(120deg) saturate(1.6) brightness(1.08)';
 
 // ── Floating mon-name sizing ──────────────────────────────
 // Both the companion panel and the encounter arena caption the mon with its
@@ -196,6 +197,58 @@ const MonSprite = (() => {
       _frameCache.set(key, slice);
     }
     return slice;
+  }
+
+  // ── Shiny and dark colours ───────────────────────────────
+  // Safari has no canvas `filter`, so on iPhones and iPads shiny and dark mons
+  // came out in their everyday colours. Where it is missing, the same steps
+  // are done to the pixels instead, once per frame per variant. Returns the
+  // picture to draw; call between save() and restore().
+  const HAS_FILTER = 'filter' in CanvasRenderingContext2D.prototype;
+  const _tintCache = new WeakMap();   // frame canvas -> { filter: canvas }
+  const saturateMatrix = v => [
+    .213 + .787 * v, .715 - .715 * v, .072 - .072 * v,
+    .213 - .213 * v, .715 + .285 * v, .072 - .072 * v,
+    .213 - .213 * v, .715 - .715 * v, .072 + .928 * v];
+  const hueMatrix = deg => {
+    const a = deg * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return [
+      .213 + c * .787 - s * .213, .715 - c * .715 - s * .715, .072 - c * .072 + s * .928,
+      .213 - c * .213 + s * .143, .715 + c * .285 + s * .14,  .072 - c * .072 - s * .283,
+      .213 - c * .213 - s * .787, .715 - c * .715 + s * .715, .072 + c * .928 + s * .072];
+  };
+  function tintPixels(d, name, v) {
+    const m = name === 'hue-rotate' ? hueMatrix(v)
+            : name === 'saturate'   ? saturateMatrix(v)
+            : name === 'grayscale'  ? saturateMatrix(1 - v) : null;
+    // d is a Uint8ClampedArray, so every write is clamped to 0-255 for us.
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      for (let k = 0; k < 3; k++) {
+        d[i + k] = m ? m[k * 3] * r + m[k * 3 + 1] * g + m[k * 3 + 2] * b
+          : name === 'contrast' ? (d[i + k] - 127.5) * v + 127.5
+          : d[i + k] * v;                                   // brightness
+      }
+    }
+  }
+  function tint(ctx, frame, shiny, dark) {
+    const filter = dark ? DARK_FILTER : shiny ? SHINY_FILTER : null;
+    if (!filter) return frame;
+    if (HAS_FILTER) { ctx.filter = filter; return frame; }
+    let made = _tintCache.get(frame);
+    if (!made) _tintCache.set(frame, made = {});
+    if (!made[filter]) {
+      const c = document.createElement('canvas');
+      c.width  = frame.width;
+      c.height = frame.height;
+      const cctx = c.getContext('2d');
+      cctx.drawImage(frame, 0, 0);
+      const px = cctx.getImageData(0, 0, c.width, c.height);
+      for (const [, name, v] of filter.matchAll(/([a-z-]+)\(([\d.]+)/g)) tintPixels(px.data, name, +v);
+      cctx.putImageData(px, 0, 0);
+      made[filter] = c;
+    }
+    return made[filter];
   }
 
   // ── Display size from native sprite resolution ─────────────
@@ -476,10 +529,8 @@ const MonSprite = (() => {
     ctx.save();
     ctx.globalAlpha = alpha;
     ctx.imageSmoothingEnabled = false; // keep pixel art crisp when scaled
-    if (dark)       ctx.filter = DARK_FILTER;
-    else if (shiny) ctx.filter = 'hue-rotate(120deg) saturate(1.6) brightness(1.08)';
     ctx.drawImage(
-      frameCanvas(img, src, srcX, srcY, srcW, srcH),             // source: this frame alone
+      tint(ctx, frameCanvas(img, src, srcX, srcY, srcW, srcH), shiny, dark), // source: this frame alone
       Math.round(cx - size / 2 + xOffset), Math.round(cy - size / 2), // dest position
       Math.round(size), Math.round(size)                          // dest size
     );
@@ -581,7 +632,7 @@ const MonSprite = (() => {
     drawOnCtx(ctx, mon, canvas.width / 2, cy, { scale: drawScale, shiny, dark });
   }
 
-  return { drawOnCtx, draw, getImage, frameCanvas, preload, preloadAll, fitScale, drawSparkle,
+  return { drawOnCtx, draw, getImage, frameCanvas, tint, preload, preloadAll, fitScale, drawSparkle,
            CARD_SIZE_CURVE,
            artTopFraction, artTopFractionFor,
            artBottomFraction, artBottomFractionFor,
@@ -915,9 +966,8 @@ const CompanionCanvas = (() => {
         ctx.translate(cx, cy + bobY);
         ctx.scale(sqX, sqY);
         ctx.imageSmoothingEnabled = false;
-        if (SPRITE.dark)       ctx.filter = DARK_FILTER;
-        else if (SPRITE.shiny) ctx.filter = 'hue-rotate(120deg) saturate(1.6) brightness(1.08)';
-        ctx.drawImage(MonSprite.frameCanvas(img, SPRITE.spriteSrc, srcX, srcY, srcW, srcH),
+        ctx.drawImage(MonSprite.tint(ctx, MonSprite.frameCanvas(img, SPRITE.spriteSrc, srcX, srcY, srcW, srcH),
+                                     SPRITE.shiny, SPRITE.dark),
                       Math.round(-size / 2), Math.round(-size / 2), size, size);
         ctx.restore();
         if (SPRITE.shiny && !SPRITE.dark) MonSprite.drawSparkle(ctx, cx, cy + bobY, 1, size);

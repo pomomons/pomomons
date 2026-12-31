@@ -223,3 +223,24 @@ the caption's bottom edge to the first pixel the canvas actually painted.
 `node tools/check-name-stable.js` re-reads the same mons across reloads,
 switches, waits, a hidden screen, and the real equip-through-the-UI flow, and
 fails if any of them disagree.
+
+## Phone layouts (2026-12-30)
+Picked by the owner from a 29-size audit. The CSS is the "Phone layouts" part at
+the end of style-v3.css; the measuring is "Phone sizing" in app.js. The media
+queries in the two files must match.
+
+| Tier | Query | Layout |
+|---|---|---|
+| Upright phone | `max-width: 479px` | links stretched across the top; whole platform sized to fit; - and + either side of the clock; tidy stat boxes; My Mons buttons compact, no stats bar on My Mons or Pomodex; 3 mons across |
+| Wild / after a catch | `max-width: 820px`, portrait | wild mon has no box (big scene, words on small plates); after-catch card fits one screen |
+| Sideways phone | `max-height: 520px`, landscape | mon left and clock right; My Mons buttons in a left column; wild mon and card: mon left, buttons right |
+
+- Buttons keep their size. Only the mon and the sideways clock follow the room
+  left: `--S`, `--floor`, `--CF` (timer), `--EW`, `--TW`, `--TY`, `--ctlh` (wild
+  mon), `--IW`, `--EN` (card). `fitTimerScreen`'s zoom is only a last resort.
+- My Mons uses tap (not drag) on every touch screen, not only narrow ones.
+- Shiny/dark go through `MonSprite.tint` (game.js): Safari has no canvas
+  `filter`, so there the pixels are recoloured by hand. Never set `ctx.filter`
+  directly.
+- Japanese sizes for these layouts are in the `html:root:lang(ja)` rules at the
+  end of the sheet.
