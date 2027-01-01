@@ -73,7 +73,9 @@ function contentWidth(el) {
 // loop, so the measuring is skipped unless an input actually changed.
 function sizeMonName(el, targetPx, boxEl, cache, minPx) {
   if (!el || !(targetPx > 0)) return;
-  const text = (el.textContent || '').toUpperCase();  // text-transform: uppercase
+  // dataset.name: the name without the level line under it, which is smaller
+  // and never the wider of the two.
+  const text = (el.dataset.name || el.textContent || '').toUpperCase();  // text-transform: uppercase
   const own  = el.clientWidth;
   const key  = _nameFontEpoch + '|' + Math.round(targetPx) + '|' + own + '|' +
                (boxEl ? boxEl.clientWidth : 0) + '|' + text;
@@ -722,29 +724,15 @@ const CompanionCanvas = (() => {
 
     const cRect = canvas.getBoundingClientRect();
     if (cRect.height > 0 && nameEl) {
-      // Room for the caption, unconditionally — not only when the LV badge
-      // and XP bar sit over the stage. Without this the largest mons hit the
-      // size cap (GROUND_Y - 16 = 176) with their heads so close to the top
-      // of the canvas that the caption's computed position went ABOVE it and
-      // was clamped to the canvas top, collapsing the gap to ~7px while
-      // every smaller mon got ~11px. Mirrors the GAP formula in layoutName().
+      // Room for the caption. Without this the largest mons hit the size cap
+      // (GROUND_Y - 16 = 176) with their heads so close to the top of the
+      // canvas that the caption's computed position went ABOVE it and was
+      // clamped to the canvas top, collapsing the gap to ~7px while every
+      // smaller mon got ~11px. Mirrors the GAP formula in layoutName().
       // Only mons that would actually overrun are affected; everything under
       // the cap keeps its proportional size.
       const capPx = nameEl.offsetHeight + Math.max(8, cRect.height * 0.06);
       units = Math.max(units, capPx / cRect.height * CANVAS_SIZE);
-
-      let lowest = 0;
-      for (const g of [document.getElementById('btn-companion-level'),
-                       document.querySelector('.companion-meta .xp-frame')]) {
-        if (!g) continue;
-        const r = g.getBoundingClientRect();
-        if (r.right > cRect.left + 8 && r.left < cRect.right - 8) lowest = Math.max(lowest, r.bottom);
-      }
-      if (lowest > 0) {
-        // Room for the lowest guard rail, the caption under it, and a little air.
-        const needPx = (lowest - cRect.top) + nameEl.offsetHeight + 12;
-        units = Math.max(units, needPx / cRect.height * CANVAS_SIZE);
-      }
     }
     _topReserve = Math.min(units, GROUND_Y - MIN_MON_SIZE);
     _lastNameH  = nameEl ? nameEl.offsetHeight : 0;
@@ -761,7 +749,7 @@ const CompanionCanvas = (() => {
 
   // ── Caption placement ──────────────────────────────────
   // Where the floating name sits, and how big it is, depends on the canvas
-  // box, the LV badge and XP bar boxes, the caption's own height and the
+  // box, the caption's own height and the
   // sprite's head position. All of that is measured off the DOM — and none
   // of it changes from one frame to the next.
   //
@@ -775,14 +763,11 @@ const CompanionCanvas = (() => {
   //
   // Invalidated by: init, setMon, clearMon, a resize, the pixel font landing,
   // and — caught by the cheap comparisons in tick(), none of which touch
-  // layout — a new caption string, a new head position, or app.js showing or
-  // hiding .companion-meta.
+  // layout — a new caption string or a new head position.
   let _nameDirty      = true;
   let _namePlaceholder = false;
   let _lastNameText   = null;
   let _lastHeadY      = null;
-  let _lastMetaVis    = null;
-  let metaEl          = null;
 
   function invalidateName() { _nameDirty = true; }
 
@@ -846,48 +831,20 @@ const CompanionCanvas = (() => {
     // the caption is 15px tall — leaving 6px, then nothing, then a negative
     // gap as soon as anything shifted. GAP is mostly proportional so the
     // desktop spacing is unchanged, with a floor for the small canvases.
-    //
-    // It's also floored so it can't ride up into the LV pill / XP bar — but
-    // only when those actually sit over the sprite column. On desktop
-    // .companion-meta is pushed right out to the panel's left, clear of
-    // the mon, so a big mon's head has the whole top of the stage free
-    // and the caption should use it instead of being pinned onto the
-    // mon's forehead. Reserving the row's full height unconditionally
-    // (the old rule) is what made medium/large companions look cramped.
-    // Measure the real overlap of the two guard rails — the LV badge and
-    // the XP bar — against the canvas, and only floor when they cross it
-    // (which they do on a phone, where the row is drawn over the stage).
     const headFrac = (state.headY || 96) / CANVAS_SIZE;
     const GAP = Math.max(8, canvas.offsetHeight * 0.06);
-    if (!metaEl) metaEl = document.querySelector('.companion-meta');
-    const metaShown = metaEl && getComputedStyle(metaEl).visibility !== 'hidden';
-    let topPx = canvas.offsetTop + headFrac * canvas.offsetHeight
+    const topPx = canvas.offsetTop + headFrac * canvas.offsetHeight
                 - capH - GAP;
-    if (metaShown) {
-      const parentTop = nameEl.offsetParent
-        ? nameEl.offsetParent.getBoundingClientRect().top : 0;
-      const cRect = canvas.getBoundingClientRect();
-      for (const g of [document.getElementById('btn-companion-level'),
-                       metaEl.querySelector('.xp-frame')]) {
-        if (!g) continue;
-        const r = g.getBoundingClientRect();
-        if (r.right > cRect.left + 8 && r.left < cRect.right - 8) {
-          topPx = Math.max(topPx, r.bottom - parentTop + 4);
-        }
-      }
-    }
     // Upper bound is the canvas's own top edge, not the stage's. On a phone
     // the canvas is drawn taller than the stage and offset above it, so a
     // big mon's head genuinely starts above the stage — clamping to the
     // stage (the old `Math.max(2, ...)`) shoved the caption back down onto
     // that head. It resolves to 0 wherever canvas and stage coincide, which
-    // is everywhere except the phone tiers. The LV/XP floor below is what
-    // stops the caption riding up into the readout.
+    // is everywhere except the phone tiers.
     nameEl.style.top = `${Math.max(canvas.offsetTop, topPx)}px`;
 
     _lastNameText = nameEl.textContent;
     _lastHeadY    = state.headY;
-    _lastMetaVis  = metaEl ? metaEl.style.visibility : null;
   }
 
   // ── draw the companion sprite ───────────────────────────
@@ -1012,8 +969,7 @@ const CompanionCanvas = (() => {
         _namePlaceholder = false;
         if (_nameDirty
             || nameEl.textContent !== _lastNameText
-            || state.headY !== _lastHeadY
-            || (metaEl && metaEl.style.visibility !== _lastMetaVis)) {
+            || state.headY !== _lastHeadY) {
           layoutName();
         }
         // The one thing that genuinely changes every frame. transform is
@@ -1208,8 +1164,6 @@ const CompanionCanvas = (() => {
       ctx.scale(dpr, dpr);
     }
 
-    metaEl = document.querySelector('.companion-meta');
-
     // The timer's digits are drawn on the same pixel grid as the mon (see
     // the PomoDigits @font-face in style.css): publish how big one sprite
     // pixel is on screen. MON_BOX is the room a 64px mon gets, so every mon,
@@ -1226,13 +1180,6 @@ const CompanionCanvas = (() => {
       // and corner steps in style-v3.css (a fractional edge renders blurred).
       const dpr = window.devicePixelRatio || 1;
       root.setProperty('--px', (Math.max(1, Math.round(px * dpr)) / dpr).toFixed(3) + 'px');
-      // --ring-px: one square of the 17-square level ring, so the ring comes
-      // out the size of the "?" button in the opposite corner. At --px it was
-      // tiny on short windows and oversized on phones. 2px floor keeps the
-      // number readable.
-      const help = document.querySelector('.help-shadow');
-      const ringPx = Math.max(2, Math.round((help ? help.offsetHeight : 51) / 17 * dpr) / dpr);
-      root.setProperty('--ring-px', ringPx.toFixed(3) + 'px');
     };
     publishSpritePx();
     window.addEventListener('resize', publishSpritePx);
@@ -1358,7 +1305,7 @@ const EncounterScreen = (() => {
 
   // DOM refs (resolved on first start() call)
   let overlay, canvas, ctx,
-      elMsg, elMsgText, elSub, elRarity, elTags, elLevel, elControls, elMonName,
+      elMsg, elMsgText, elSub, elRarity, elLevel, elControls, elMonName,
       elShareMsg, elMonNameText, elNameTomato, elDexProg, elDexCount,
       btnThrow, btnFlee, btnCatchNext, btnCatchDex, btnCatchShare;
 
@@ -1537,11 +1484,20 @@ const EncounterScreen = (() => {
     const artTop = st.mon
       ? MonSprite.artTopFraction(st.mon, st.mon.shiny && !st.mon.dark) : 0;
     const boxTop = (monRestY() - st.monSize / 2 + artTop * st.monSize) / H;
+    // How much empty sky this mon leaves above its name, as a share of the
+    // canvas. On a big screen the picture slides up under the headline by that
+    // much (--wild-sky, style-v3.css), so a tall mon's name never runs into it.
+    const sky = (boxTop - 0.09).toFixed(3);
+    if (sky !== st.sky) {
+      st.sky = sky;
+      document.documentElement.style.setProperty('--wild-sky', sky);
+    }
     // 9% of the canvas above that box, up from 7, so a big mon's head keeps a
     // bit of air between it and the caption. In px off the canvas rather than
-    // a % of the stage: the stage also holds the LV/type row above the canvas,
-    // so its height is no longer the canvas's.
-    elMonName.style.top = (canvas.offsetTop + (boxTop - 0.09) * canvas.offsetHeight) + 'px';
+    // a % of the stage: the stage is taller than the canvas. The level is a
+    // second line, so the name moves up by that line's height.
+    const lvH = elLevel ? elLevel.offsetHeight : 0;
+    elMonName.style.top = (canvas.offsetTop + (boxTop - 0.09) * canvas.offsetHeight - lvH) + 'px';
     // Floored at 12px rather than the default 8. The arena's other copy
     // (.encounter-sub is 13px on a phone) doesn't shrink with the canvas,
     // so a pure ratio would leave the mon's own name the smallest text on
@@ -2021,7 +1977,6 @@ const EncounterScreen = (() => {
       // its own span. Writing elMsg.textContent, which is what this used to
       // do, would delete the banner along with the old sentence.
       elMsgText   = document.getElementById('encounter-msg-text');
-      elTags      = document.getElementById('encounter-tags');
       elLevel     = document.getElementById('encounter-level');
       elControls  = document.getElementById('encounter-controls');
       elMonName   = document.getElementById('encounter-mon-name');
@@ -2124,6 +2079,7 @@ const EncounterScreen = (() => {
     if (elMonName) {
       if (elMonNameText) elMonNameText.textContent = mon.name;
       else elMonName.textContent = mon.name;
+      elMonName.dataset.name = mon.name;
       elMonName.style.opacity = '0';
     }
     // Tomato marker in front of the name: full icon if this species is already
@@ -2143,16 +2099,7 @@ const EncounterScreen = (() => {
     // The banner is display:block, so an empty-but-present span would still
     // take a line and push the stage down on ordinary encounters.
     elRarity.hidden = !fillRarityLabels(elRarity, mon, { shiny: isShiny, dark: isDark });
-    if (elTags) {
-      elTags.innerHTML = '';
-      // Show only the mon's normal type badge(s) — shiny/dark status is shown in the rarity slot.
-      // { frame: true } gives each one the LV badge's outline, to match the
-      // LV badge sitting opposite it in the same topbar.
-      if (typeof makeTypeBadges === 'function' && mon.type) {
-        elTags.appendChild(makeTypeBadges(mon.type, { frame: true }));
-      }
-    }
-    if (elLevel) { elLevel.textContent = T('LV {n}', { n: st.monLevel }); elLevel.style.display = ''; }
+    if (elLevel) { elLevel.textContent = T('LV {n}', { n: st.monLevel }); }
 
     // Reset button state for repeat encounters
     btnThrow.hidden      = false;

@@ -258,26 +258,6 @@
     <!-- Companion box. Three layers: wrapper = black outline, .panel-rail =
          light frame, .companion-area = fill. -->
     <div class="pxb-panel companion-wrap"><div class="panel-rail"><div class="companion-area">
-      <div class="btn-shadow btn-shadow--sm help-shadow"><div class="pxb pxb-sm pxb-help"><button class="btn-help" id="btn-spawn-help" aria-label="How catching works">?</button></div></div>
-      <!-- Deliberately a SIBLING of .companion-stage, not a child, so it
-           anchors to the panel exactly the way the "?" button beside it does.
-           As a child its offsets resolved against the sprite stage, which is
-           centred in the panel and shifted up by a transform — so how far the
-           LV badge sat from the top of the panel depended on how tall the mon
-           art happened to be. On a phone, where the panel grows to fill the
-           screen, that pushed the badge ~36px below the "?" it is supposed to
-           line up with. Out here both are `top: 12px` of .companion-area and
-           they simply agree. -->
-      <div class="companion-meta">
-        <div class="companion-meta-row">
-          <!-- Level number inside a pixel ring that fills with XP toward the
-               next level. drawLevelRing() in app.js builds the ring.
-               A real <button> so it's clickable/keyboard-reachable —
-               opens the companion's own mon detail card. -->
-          <button type="button" class="companion-ring" id="btn-companion-level" aria-label="View companion details"><svg id="companion-ring-art" viewBox="0 0 17 17" shape-rendering="crispEdges" aria-hidden="true"></svg><span class="companion-ring-num" id="companion-level">1</span></button>
-          <span class="companion-xp-text"><span id="companion-xp-cur">0</span> / <span id="companion-xp-max">30</span> XP</span>
-        </div>
-      </div>
       <div class="companion-stage">
         <img class="companion-ground" src="assets/sprites/Ground/Ground2.png" alt="" aria-hidden="true">
         <canvas id="companion-canvas" width="200" height="200" aria-label="Your Pomomon companion"></canvas>
@@ -448,15 +428,7 @@
 
         <div class="encounter-stage">
           <canvas id="encounter-canvas" width="480" height="380" aria-label="Wild Pomomon"></canvas>
-          <p class="encounter-mon-name" id="encounter-mon-name"><img src="assets/sprites/Tomato/Tomato.png" alt="" class="enc-name-tomato" id="encounter-name-tomato"><span class="enc-name-text" id="encounter-mon-name-text"></span></p>
-          <div class="encounter-topbar">
-            <!-- .lv-frame is the outline: its own background showing through
-                 its padding, with the same clip-path as the badge inside, which
-                 is what traces the notched corners. Identical to the companion
-                 LV button on the timer screen. -->
-            <div class="lv-frame encounter-level-frame"><p class="encounter-level" id="encounter-level">LV 1</p></div>
-            <div class="encounter-tags" id="encounter-tags"></div>
-          </div>
+          <p class="encounter-mon-name" id="encounter-mon-name"><img src="assets/sprites/Tomato/Tomato.png" alt="" class="enc-name-tomato" id="encounter-name-tomato"><span class="enc-name-text" id="encounter-mon-name-text"></span><span class="name-lv" id="encounter-level"></span></p>
         </div>
 
         <p class="encounter-sub" id="encounter-sub"></p>
@@ -1036,6 +1008,23 @@
         <rect x="0" y="9" width="10" height="1" fill="currentColor"/>
       </svg>
       <span class="settings-label">History</span>
+    </button>
+
+    <button class="settings-row" id="btn-spawn-help" role="menuitem">
+      <svg class="settings-ico" width="20" height="18" viewBox="0 0 10 9"
+           xmlns="http://www.w3.org/2000/svg"
+           style="display:block;shape-rendering:crispEdges" aria-hidden="true">
+        <rect x="3" y="0" width="4" height="1" fill="currentColor"/>
+        <rect x="2" y="1" width="2" height="1" fill="currentColor"/>
+        <rect x="6" y="1" width="2" height="1" fill="currentColor"/>
+        <rect x="6" y="2" width="2" height="1" fill="currentColor"/>
+        <rect x="5" y="3" width="2" height="1" fill="currentColor"/>
+        <rect x="4" y="4" width="2" height="1" fill="currentColor"/>
+        <rect x="4" y="5" width="2" height="1" fill="currentColor"/>
+        <rect x="4" y="7" width="2" height="1" fill="currentColor"/>
+        <rect x="4" y="8" width="2" height="1" fill="currentColor"/>
+      </svg>
+      <span class="settings-label">How catching works</span>
     </button>
 
     <a class="settings-row" id="btn-discord" href="https://discord.gg/jaWsqRdymV"

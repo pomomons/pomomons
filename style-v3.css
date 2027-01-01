@@ -123,80 +123,17 @@
    (--sprite-px, unrounded, is what the timer digits use.)
 
    These override the base sheet's 4px --pixel-clip / --pixel-clip-sm, used by
-   the panels, buttons, badges and tiles. Step counts were picked so the
-   notches stay near their old 12px / 8px depth at desktop size (--px ≈ 3).
+   the panels, buttons, badges and tiles.
 
    Point order is TL forwards, TR reversed, BR forwards, BL reversed, each
    mirrored on the right axes. Get that wrong and two of the four corners come
    out slashed instead of stepped. */
 :root {
   --px: 2px;
-  /* 4 steps per corner */
-  --pixel-clip: polygon(
-    0 calc(var(--px) * 4),
-    var(--px) calc(var(--px) * 4),
-    var(--px) calc(var(--px) * 3),
-    calc(var(--px) * 2) calc(var(--px) * 3),
-    calc(var(--px) * 2) calc(var(--px) * 2),
-    calc(var(--px) * 3) calc(var(--px) * 2),
-    calc(var(--px) * 3) var(--px),
-    calc(var(--px) * 4) var(--px),
-    calc(var(--px) * 4) 0,
-    calc(100% - var(--px) * 4) 0,
-    calc(100% - var(--px) * 4) var(--px),
-    calc(100% - var(--px) * 3) var(--px),
-    calc(100% - var(--px) * 3) calc(var(--px) * 2),
-    calc(100% - var(--px) * 2) calc(var(--px) * 2),
-    calc(100% - var(--px) * 2) calc(var(--px) * 3),
-    calc(100% - var(--px)) calc(var(--px) * 3),
-    calc(100% - var(--px)) calc(var(--px) * 4),
-    100% calc(var(--px) * 4),
-    100% calc(100% - var(--px) * 4),
-    calc(100% - var(--px)) calc(100% - var(--px) * 4),
-    calc(100% - var(--px)) calc(100% - var(--px) * 3),
-    calc(100% - var(--px) * 2) calc(100% - var(--px) * 3),
-    calc(100% - var(--px) * 2) calc(100% - var(--px) * 2),
-    calc(100% - var(--px) * 3) calc(100% - var(--px) * 2),
-    calc(100% - var(--px) * 3) calc(100% - var(--px)),
-    calc(100% - var(--px) * 4) calc(100% - var(--px)),
-    calc(100% - var(--px) * 4) 100%,
-    calc(var(--px) * 4) 100%,
-    calc(var(--px) * 4) calc(100% - var(--px)),
-    calc(var(--px) * 3) calc(100% - var(--px)),
-    calc(var(--px) * 3) calc(100% - var(--px) * 2),
-    calc(var(--px) * 2) calc(100% - var(--px) * 2),
-    calc(var(--px) * 2) calc(100% - var(--px) * 3),
-    var(--px) calc(100% - var(--px) * 3),
-    var(--px) calc(100% - var(--px) * 4),
-    0 calc(100% - var(--px) * 4)
-  );
-  /* 2 steps per corner — for small chips. On a 22px bar a deep notch
-     removes a third of the height and reads as a lozenge; 2 steps keeps them square with the corners just knocked off. */
-  --pixel-clip-xs: polygon(
-    0 calc(var(--px) * 2),
-    var(--px) calc(var(--px) * 2),
-    var(--px) var(--px),
-    calc(var(--px) * 2) var(--px),
-    calc(var(--px) * 2) 0,
-    calc(100% - var(--px) * 2) 0,
-    calc(100% - var(--px) * 2) var(--px),
-    calc(100% - var(--px)) var(--px),
-    calc(100% - var(--px)) calc(var(--px) * 2),
-    100% calc(var(--px) * 2),
-    100% calc(100% - var(--px) * 2),
-    calc(100% - var(--px)) calc(100% - var(--px) * 2),
-    calc(100% - var(--px)) calc(100% - var(--px)),
-    calc(100% - var(--px) * 2) calc(100% - var(--px)),
-    calc(100% - var(--px) * 2) 100%,
-    calc(var(--px) * 2) 100%,
-    calc(var(--px) * 2) calc(100% - var(--px)),
-    var(--px) calc(100% - var(--px)),
-    var(--px) calc(100% - var(--px) * 2),
-    0 calc(100% - var(--px) * 2)
-  );
-  /* 1 step per corner — for the bottom strip and its
-     tiles, which the reference cuts almost square: just the pixel corner
-     knocked off, not a staircase. */
+  /* Boxes are square; buttons, badges and tiles have one pixel knocked off
+     each corner, like the clock digits (owner's pick, 2027-01-01). -sm and
+     -xs used to be deeper staircases and are now the same single notch. */
+  --pixel-clip: polygon(0 0, 100% 0, 100% 100%, 0 100%);
   --pixel-clip-2xs: polygon(
     0 var(--px),
     var(--px) var(--px),
@@ -211,37 +148,8 @@
     var(--px) calc(100% - var(--px)),
     0 calc(100% - var(--px))
   );
-  /* 3 steps per corner */
-  --pixel-clip-sm: polygon(
-    0 calc(var(--px) * 3),
-    var(--px) calc(var(--px) * 3),
-    var(--px) calc(var(--px) * 2),
-    calc(var(--px) * 2) calc(var(--px) * 2),
-    calc(var(--px) * 2) var(--px),
-    calc(var(--px) * 3) var(--px),
-    calc(var(--px) * 3) 0,
-    calc(100% - var(--px) * 3) 0,
-    calc(100% - var(--px) * 3) var(--px),
-    calc(100% - var(--px) * 2) var(--px),
-    calc(100% - var(--px) * 2) calc(var(--px) * 2),
-    calc(100% - var(--px)) calc(var(--px) * 2),
-    calc(100% - var(--px)) calc(var(--px) * 3),
-    100% calc(var(--px) * 3),
-    100% calc(100% - var(--px) * 3),
-    calc(100% - var(--px)) calc(100% - var(--px) * 3),
-    calc(100% - var(--px)) calc(100% - var(--px) * 2),
-    calc(100% - var(--px) * 2) calc(100% - var(--px) * 2),
-    calc(100% - var(--px) * 2) calc(100% - var(--px)),
-    calc(100% - var(--px) * 3) calc(100% - var(--px)),
-    calc(100% - var(--px) * 3) 100%,
-    calc(var(--px) * 3) 100%,
-    calc(var(--px) * 3) calc(100% - var(--px)),
-    calc(var(--px) * 2) calc(100% - var(--px)),
-    calc(var(--px) * 2) calc(100% - var(--px) * 2),
-    var(--px) calc(100% - var(--px) * 2),
-    var(--px) calc(100% - var(--px) * 3),
-    0 calc(100% - var(--px) * 3)
-  );
+  --pixel-clip-xs: var(--pixel-clip-2xs);
+  --pixel-clip-sm: var(--pixel-clip-2xs);
 }
 
 /* --mode-bg is kept as the base layer so it still shows while the image
@@ -943,24 +851,13 @@ html::after {
 /* Same shallow corner as FOCUS SESSION / RESET / START / POMODEX, on every
    layer: .pxb-sm (the ring, which otherwise falls back to .pxb's own deep
    12px clip) and the button element itself (style.css gives .btn-adjust /
-   .btn-help / .btn-audio their own --pixel-clip-sm independent of the
+   .btn-audio their own --pixel-clip-sm independent of the
    wrapper — the same "wrapper changed but button didn't" gap fixed above). */
 .pxb-sm,
 .btn-adjust,
-.btn-help,
 .btn-audio {
   clip-path: var(--pixel-clip-xs);
 }
-
-/* The ? keeps its absolute placement in the mon panel; it moves to the
-   wrapper, since that is now the outermost element. */
-.help-shadow {
-  position: absolute;
-  top: 12px;
-  right: 24px;
-  z-index: 3;
-}
-.pxb-help { position: static; }
 
 .audio-shadow { flex: 0 0 auto; }
 
@@ -980,7 +877,6 @@ html::after {
 .btn-ghost,
 .pxb .btn-ghost,
 .btn-adjust,
-.btn-help,
 .btn-audio {
   background: var(--btn-dark);
   color: var(--cream);
@@ -991,7 +887,6 @@ html::after {
 
 /* Small square controls get a 3px edge — 4px on a 36px button is a stripe. */
 .btn-adjust,
-.btn-help,
 .btn-audio {
   box-shadow:
     inset 0 var(--px) 0 rgba(255,255,255,.10),
@@ -1580,19 +1475,6 @@ html::after {
    timer screen's first box — see .encounter-body in style.css. */
 .encounter-body { padding-top: 44px; }
 
-/* ── Companion readout ─────────────────────────────────────
-   Reference shows a LV pill with the bar directly beneath it, sharing its left
-   edge. No numeric "x / y XP" line. The bar is far chunkier than a progress
-   groove — ~240x22px, roughly the pill's own height — which is what makes the
-   pair read as one unit rather than a label with a hairline under it. */
-.companion-xp-text { display: none; }
-
-/* Same 12px the "?" button uses (.help-shadow above). Both are now offset from
-   .companion-area, so this is a real alignment rather than a number tuned to
-   cancel out the sprite stage's translateY — which is what it used to be, and
-   which stopped holding the moment the panel's height changed. */
-.companion-meta { gap: 6px; top: 12px; }
-
 .stat-val   { color: var(--cream); }
 .stat-label { color: rgba(255,255,255,.62); }
 
@@ -1614,55 +1496,6 @@ html::after {
   flex-shrink: 0;
 }
 
-/* ── Companion level ring (owner's pick, 2026-12-30) ───────
-   The companion's level sits in a round badge, 17 squares across, whose rim
-   fills with XP. game.js sets --ring-px so it matches the "?" button's size. It replaced a gold LV pill. drawLevelRing() in app.js places the
-   squares; the colours are here. */
-.companion-ring {
-  --ring-face: #143524;
-  position: relative;
-  width: calc(var(--ring-px, 3px) * 17);
-  height: calc(var(--ring-px, 3px) * 17);
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-  -webkit-appearance: none;
-  appearance: none;
-}
-body.run-focus .companion-ring { --ring-face: #5a1816; }
-.companion-ring svg { display: block; width: 100%; height: 100%; }
-.ring-line  { fill: var(--outline); }
-.ring-face  { fill: var(--ring-face); }
-.ring-track { fill: rgba(0,0,0,.45); }
-.ring-fill  { fill: var(--gold); }
-.ring-lit   { fill: #f6d183; }
-.companion-ring-num {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 1px 0 0 1px;
-  font-family: var(--font-pixel);
-  font-size: calc(var(--ring-px, 3px) * 4);
-  line-height: 1;
-  color: var(--cream);
-}
-.companion-ring.is-long .companion-ring-num { font-size: calc(var(--ring-px, 3px) * 3); }
-.companion-ring:hover  { filter: brightness(1.12); }
-.companion-ring:active { transform: translateY(var(--ring-px, 3px)); }
-/* Not on phones, upright or sideways (owner's call, 2026-12-30), like the
-   player's LV pill. Tapping the mon still opens its card. */
-@media (max-width: 479px) {
-  .companion-ring { display: none; }
-}
-/* Sideways it keeps its space: layoutName() in game.js measures it, and
-   without it a long name slides up under the "?". */
-@media (max-height: 520px) and (orientation: landscape) {
-  .companion-ring { visibility: hidden; }
-}
-
 .level-badge {
   display: block;
   filter: none;
@@ -1677,54 +1510,6 @@ body.run-focus .companion-ring { --ring-face: #5a1816; }
   padding: 9px 14px;
   color: #2a1a02;
 }
-
-/* ── Wild-mon LV + type badges ─────────────────────────────
-   Both now sit inside a real .lv-frame — the same two-layer build as the
-   companion's LV button, not an imitation of it. index.html wraps the LV
-   badge; makeTypeBadges({ frame: true }) wraps each type chip.
-
-   The first attempt gave the badges a border instead, to avoid touching the
-   shared badge builder. It looked right along the straight edges and wrong at
-   the corners, and that is inherent rather than a tuning problem: a border
-   belongs to the same box the clip-path cuts, so the notched corners take the
-   border away with them. The outline has to be a SEPARATE element behind the
-   badge, clipped to the same staircase, so its own steps show through where
-   the badge's steps cut away. That is the whole reason .lv-frame exists.
-
-   Both badges also carried a shadow that had never rendered, for the same
-   underlying reason — .encounter-level a filter: var(--pxdrop-sm),
-   .type-badge a 2px box-shadow ring — each discarded by its own clip-path.
-   Those are cleared here; the frame does that job now. */
-.encounter-topbar .lv-frame > .encounter-level,
-.encounter-topbar .lv-frame > .type-badge {
-  display: block;
-  border: none;
-  filter: none;
-  clip-path: var(--pixel-clip-xs);
-}
-
-/* The lit top edge and shaded bottom edge belong to the LV badge only. They
-   are pitched for gold, which is light enough to carry a 45% white band as a
-   bevel. The type chips are mid-dark saturated fills, and the same two bands
-   read on them as a pale stripe and a dark stripe rather than as light — the
-   chip stops looking like its own colour. So the chips take the frame's shape
-   and keep their fills exactly as they were. */
-.encounter-topbar .lv-frame > .encounter-level {
-  box-shadow:
-    inset 0 var(--px) 0 rgba(255,255,255,.45),
-    inset 0 calc(-1 * var(--px)) 0 rgba(0,0,0,.18);
-}
-.encounter-topbar .lv-frame > .type-badge { box-shadow: none; }
-
-/* The grid placement moves out to the wrapper, since that is the grid item
-   now. The nudge has to be cancelled on the badge too, or it would shift
-   inside its own frame. */
-.encounter-topbar .encounter-level-frame {
-  grid-column: 1;
-  justify-self: start;
-  transform: translateX(14px);
-}
-.encounter-topbar .encounter-level { transform: none; }
 
 /* ── Wordmark size by WIDTH, 480–675px ────────────────────
    The 60px cluster needs a ~676px run. Below that, step the wordmark down
@@ -2005,7 +1790,6 @@ body.run-focus .companion-ring { --ring-face: #5a1816; }
      that were sized like primary buttons (38px / 40px). Shrunk so they read
      as the small utility taps they are, freeing the column width the timer
      digits now use above. */
-  .btn-help { min-height: 22px; min-width: 22px; font-size: 9px; padding: 3px; }
   .btn-adjust { min-width: 22px; min-height: 22px; font-size: 9px; padding: 3px; }
   .time-adjust { right: 12px; gap: 2px; }
 
@@ -2133,7 +1917,6 @@ body.run-focus .companion-ring { --ring-face: #5a1816; }
      no per-breakpoint nudging — the base 24px inset already lands it on the
      panel at every phone width. Only the side inset comes in, to match the
      tighter 16px gutter the panels use down here. */
-  .companion-meta { left: 12px; right: 12px; }
   /* The caption's box, not its position: game.js sizes the name off the mon,
      which is larger than the stage here, and it wraps at its own box's edge. Left at
      the stage's width a long name ("SCORCHPEPPER") would be shrunk to fit a
@@ -2898,7 +2681,6 @@ html::after,
 
   .timer-display { font-size: 50px; }
 
-  .btn-help,
   .btn-adjust { min-width: 32px; min-height: 32px; font-size: 11px; padding: 4px; }
   .time-adjust { right: 16px; gap: 3px; }
 
@@ -3940,7 +3722,6 @@ html::after,
   .logo-pomo, .logo-mons { font-size: var(--logo-fs); }
   .logo-tomato-img { height: calc(var(--logo-fs) * 1.015); }
   .btn-audio { min-width: 40px; min-height: 40px; }
-  .btn-help { min-width: 28px; min-height: 28px; font-size: 11px; }
 }
 
 /* Gear centred on the wordmark's midline. The row is as tall as the wordmark,
@@ -4407,47 +4188,7 @@ html:lang(ja) .section-tab { font-size: 16px; letter-spacing: 0; }
 @media not all and (max-height: 520px) and (orientation: landscape) {
   #screen-timer { row-gap: 0; }
   #screen-timer .companion-wrap,
-  #screen-timer .companion-wrap > .panel-rail,
-  #screen-timer .companion-area { clip-path: var(--pixel-clip-top); }
-  #screen-timer .companion-wrap,
   #screen-timer .companion-wrap > .panel-rail { padding-bottom: 0; }
-  #screen-timer .combined-timer-wrap,
-  #screen-timer .combined-timer-wrap > .panel-rail,
-  #screen-timer .combined-timer-wrap .panel-plate { clip-path: var(--pixel-clip-bottom); }
-  #screen-timer .combined-timer-wrap,
-  #screen-timer .combined-timer-wrap > .panel-rail { padding-top: 0; }
-  /* No shade along the seam: the top half loses its bottom shade, the
-     bottom half its top highlight. */
-  #screen-timer .companion-area {
-    background: var(--scanlines), linear-gradient(to bottom, rgba(255,255,255,.06) 0 3px, transparent 3px), var(--panel-bg-t);
-  }
-  #screen-timer .combined-timer-wrap .panel-plate {
-    background: var(--scanlines), linear-gradient(to bottom, transparent calc(100% - 4px), rgba(0,0,0,.16) calc(100% - 4px)), var(--panel-bg-t);
-  }
-}
-/* --pixel-clip with only the top (or only the bottom) staircase. */
-:root {
-  --pixel-clip-top: polygon(
-    0 calc(var(--px) * 4), var(--px) calc(var(--px) * 4), var(--px) calc(var(--px) * 3),
-    calc(var(--px) * 2) calc(var(--px) * 3), calc(var(--px) * 2) calc(var(--px) * 2),
-    calc(var(--px) * 3) calc(var(--px) * 2), calc(var(--px) * 3) var(--px),
-    calc(var(--px) * 4) var(--px), calc(var(--px) * 4) 0,
-    calc(100% - var(--px) * 4) 0, calc(100% - var(--px) * 4) var(--px),
-    calc(100% - var(--px) * 3) var(--px), calc(100% - var(--px) * 3) calc(var(--px) * 2),
-    calc(100% - var(--px) * 2) calc(var(--px) * 2), calc(100% - var(--px) * 2) calc(var(--px) * 3),
-    calc(100% - var(--px)) calc(var(--px) * 3), calc(100% - var(--px)) calc(var(--px) * 4),
-    100% calc(var(--px) * 4), 100% 100%, 0 100%);
-  --pixel-clip-bottom: polygon(
-    0 0, 100% 0,
-    100% calc(100% - var(--px) * 4), calc(100% - var(--px)) calc(100% - var(--px) * 4),
-    calc(100% - var(--px)) calc(100% - var(--px) * 3), calc(100% - var(--px) * 2) calc(100% - var(--px) * 3),
-    calc(100% - var(--px) * 2) calc(100% - var(--px) * 2), calc(100% - var(--px) * 3) calc(100% - var(--px) * 2),
-    calc(100% - var(--px) * 3) calc(100% - var(--px)), calc(100% - var(--px) * 4) calc(100% - var(--px)),
-    calc(100% - var(--px) * 4) 100%, calc(var(--px) * 4) 100%,
-    calc(var(--px) * 4) calc(100% - var(--px)), calc(var(--px) * 3) calc(100% - var(--px)),
-    calc(var(--px) * 3) calc(100% - var(--px) * 2), calc(var(--px) * 2) calc(100% - var(--px) * 2),
-    calc(var(--px) * 2) calc(100% - var(--px) * 3), var(--px) calc(100% - var(--px) * 3),
-    var(--px) calc(100% - var(--px) * 4), 0 calc(100% - var(--px) * 4));
 }
 /* evenGlass (app.js). :not(#_) twice lifts the hide above any #id rule. */
 .glass-src:not(#_):not(#_) { background: transparent !important; box-shadow: none !important; }
@@ -4659,7 +4400,7 @@ body.run-focus .sky-cloud { background-image: url("assets/backgrounds/glade-clou
      wild/caught     max-width: 820px, portrait (phones and small tablets)
      sideways phone  max-height: 520px, landscape
    app.js ("Phone sizing") measures the room left and publishes --S (mon stage),
-   --CF (sideways clock), --EW/--TW/--TY (wild mon) and --IW/--EN (after a
+   --CF (sideways clock), --EW (wild mon) and --IW/--EN (after a
    catch). The `html:root` prefix is there for its weight: these rules override
    the phone tiers further up this file. */
 
@@ -4752,8 +4493,6 @@ html:root .settings-menu:not([hidden]),
   html:root #screen-timer #companion-canvas { width: 103.5%; height: 103.5%; margin-left: -51.75%; top: -.74%; }
   html:root #screen-timer .companion-ground { width: 142.83%; height: 71.415%; bottom: -31.8%; }
   html:root #screen-timer .companion-name { left: -70px; right: -70px; }
-  html:root .help-shadow { top: 10px; right: 10px; }
-  html:root .btn-help { min-width: 34px; min-height: 34px; font-size: 12px; }
 }
 
 /* ═══ 3. Clock row, upright phones ═════════════════════════ */
@@ -4854,7 +4593,6 @@ html:root .settings-menu:not([hidden]),
   html:root .encounter-arena { height: 100%; min-height: 0; padding: 14px 10px; gap: 8px; justify-content: space-between; }
   html:root .encounter-stage { flex: 0 1 auto; width: var(--EW, 100%); max-width: none; margin: auto 0; }
   html:root #encounter-canvas { max-width: none; }
-  html:root .encounter-topbar { width: auto; margin-inline: calc((100% - var(--TW, 100%)) / 2); transform: translateY(var(--TY, 0px)); }
   html:root .encounter-msg,
   html:root .encounter-sub,
   html:root .encounter-dex-progress { flex: 0 0 auto; }
@@ -4918,8 +4656,6 @@ html:root .settings-menu:not([hidden]),
 @media (min-width: 600px) and (max-width: 820px) and (orientation: portrait) {
   html:root .encounter-msg { font-size: 24px; }
   html:root .encounter-sub { font-size: 18px; }
-  html:root .encounter-topbar .encounter-level,
-  html:root .encounter-topbar .type-badge { font-size: 13px; padding: 10px 14px; }
   html:root .encounter-controls .btn { min-height: 60px; font-size: 16px; }
 }
 @media (max-width: 345px) and (orientation: portrait) {
@@ -4966,9 +4702,6 @@ html:root .settings-menu:not([hidden]),
   html:root #screen-timer .companion-ground { width: 142.83%; height: 71.415%; bottom: -31.8%; }
   html:root #screen-timer .companion-name { left: -70px; right: -70px; }
   html:root #screen-timer .companion-name.is-prompt { left: 50%; right: auto; width: 150px; margin-left: -75px; font-size: 11px; line-height: 1.5; white-space: normal; }
-  html:root .companion-ring { display: none; }
-  html:root .help-shadow { top: 8px; right: 8px; }
-  html:root .btn-help { min-width: 32px; min-height: 32px; font-size: 12px; }
 
   /* clock: as big as the box allows (--CF, set in app.js) */
   html:root #screen-timer .panel-plate { height: 100%; display: flex; flex-direction: column; }
@@ -5090,9 +4823,6 @@ html:root .settings-menu:not([hidden]),
   html:root .encounter-arena { height: 100%; max-width: none; padding: 8px 12px; display: grid; grid-template-columns: 54% 1fr; grid-template-rows: 1fr auto auto 1fr var(--ctlh, 66px); gap: 6px 12px; align-items: center; }
   html:root .encounter-stage { grid-area: 1 / 1 / 6 / 2; width: var(--EW, 100%); max-width: none; justify-self: center; position: relative; }
   html:root .encounter-stage #encounter-canvas { width: 100%; height: auto; max-width: none; }
-  html:root .encounter-topbar { position: absolute; z-index: 2; top: 0; left: 0; right: 0; margin: 0; }
-  html:root .encounter-topbar .encounter-level-frame { transform: none; }
-  html:root .encounter-topbar .encounter-tags { transform: none; }
   html:root .encounter-msg { grid-area: 2 / 2; font-size: 18px; }
   html:root .encounter-sub { grid-area: 3 / 2; font-size: 13px; line-height: 1.3; min-height: 0; }
   html:root .encounter-dex-progress { grid-area: 4 / 2; align-self: start; margin: 0; }
@@ -5165,3 +4895,109 @@ html:root .settings-menu:not([hidden]),
 @media (max-width: 345px) {
   html:root:lang(ja) #screen-timer .companion-name.is-prompt { line-height: 1.15; }
 }
+
+/* ═══ Box lab picks (owner's picks, 2027-01-01) ═══════════════
+   Square boxes, notched buttons (the --pixel-clip tokens at the top), a
+   bright edge line, the mon out in the forest instead of in a box, and its
+   level as a small line under its name. */
+
+/* ── Bright edge ── */
+html:root { --rail: rgb(139,196,150); --plate: rgb(22,75,48); }
+html:root body { --frame-t: var(--rail); --strip-rail-t: var(--rail); }
+html:root body.run-focus {
+  --rail: rgb(232,140,120); --plate: rgb(112,26,24);
+  --frame-t: var(--rail); --strip-rail-t: var(--rail);
+}
+/* the little tiles inside the strip keep their quiet edge */
+html:root body .stat-frame { --strip-rail-t: rgba(35,95,65,.9); }
+html:root body.run-focus .stat-frame { --strip-rail-t: rgba(150,48,44,.9); }
+/* the bottom bar is a box too, so square */
+html:root:root .stats-strip,
+html:root:root .stats-strip > .panel-rail,
+html:root:root .stats-strip .panel-plate { clip-path: var(--pixel-clip); }
+
+/* ── The mon stands in the forest: no box behind it ── */
+html:root:root #screen-timer .companion-wrap,
+html:root:root #screen-timer .companion-wrap > .panel-rail,
+html:root:root #screen-timer .companion-area,
+html:root:root .encounter-arena-wrap,
+html:root:root .encounter-arena-wrap > .panel-rail,
+html:root:root .encounter-arena { background: none; box-shadow: none; clip-path: none; }
+#screen-timer .companion-wrap { position: relative; }
+@media (min-width: 480px) and (min-height: 700px) {
+  html:root #screen-timer .combined-timer-wrap .panel-plate { padding-top: 14px; }
+}
+
+/* ── Floating names. Plain text, never on a plate (owner's rule); the dark
+   pixel edge is what keeps them readable on the bright sky. ── */
+html:root:root #screen-timer .companion-name,
+html:root:root .encounter-mon-name {
+  --o: rgb(13,28,19);
+  text-shadow: 2px 0 var(--o), -2px 0 var(--o), 0 2px var(--o), 0 -2px var(--o),
+    2px 2px var(--o), -2px 2px var(--o), 2px -2px var(--o), -2px -2px var(--o),
+    2px 4px var(--o), -2px 4px var(--o), 0 4px var(--o);
+}
+html:root:root body.run-focus #screen-timer .companion-name { --o: rgb(44,8,8); }
+/* Padding, not margin: game.js measures this line's height to place the name. */
+.name-lv {
+  display: block;
+  padding-top: .65em;
+  font-size: max(.72em, 8px);
+  line-height: 1;
+  color: #f0b93f;
+}
+
+/* ── Wild mon ── */
+/* Headroom above the picture, for a tall mon's name and level. */
+.encounter-stage { position: relative; padding-top: 38px; }
+html:root .encounter-msg,
+html:root .encounter-sub:not(:empty),
+html:root .encounter-dex-progress { background: var(--plate); text-shadow: none; }
+html:root .encounter-msg {
+  align-self: stretch; padding: 18px 12px 16px; clip-path: var(--pixel-clip);
+  box-shadow: inset 0 0 0 var(--px) var(--outline), inset 0 0 0 calc(var(--px) * 2) var(--rail);
+}
+html:root .encounter-sub:not(:empty) { padding: 10px 14px; clip-path: var(--pixel-clip-xs); }
+html:root .encounter-dex-progress { padding: 9px 14px; margin: 0; clip-path: var(--pixel-clip-xs); }
+@media (min-width: 821px) and (min-height: 760px) {
+  /* As big as the window allows, up to 640px. --wild-sky (game.js) is the empty
+     share of the picture above this mon's name; that much slides up under the
+     headline. --wild-rest (app.js) is the height of everything else. */
+  html:root .encounter-stage {
+    --up: min(var(--wild-sky, 0), .19);
+    --w: clamp(380px, (100dvh - var(--wild-rest, 540px) - 38px) / (.73 - .792 * var(--up)), 640px);
+    width: var(--w); max-width: none; align-self: center; margin-inline: -60px;
+  }
+  html:root #encounter-canvas {
+    width: 100%; height: auto; max-width: none;
+    margin: calc(var(--w) * -.792 * var(--up)) 0 calc(var(--w) * -.0625);
+  }
+}
+/* RUN AWAY, INFO and SHARE get the same edge as the timer's dark buttons */
+html:root .encounter-controls .pxb:has(.btn-timer-dark) { background: var(--outline); }
+html:root .encounter-controls .btn-timer-dark { background: rgb(20,60,40); box-shadow: inset 0 0 0 var(--px) rgb(45,122,82); }
+
+/* ── Small fixes ── */
+html:root .settings-menu, html:root .mode-dropdown {
+  background: var(--plate); border: var(--px) solid var(--rail);
+  box-shadow: 0 0 0 var(--px) var(--outline);
+}
+html:root .settings-row { color: var(--cream); }
+html:root #btn-mymons-sort { background: var(--plate); color: var(--cream); }
+html:root .pxb-sort { --btn-ring: var(--outline); }
+html:root .mon-card.unseen canvas { filter: brightness(0) opacity(.42) !important; }
+html:root .mon-card.unseen .mon-card-name { color: rgba(244,236,216,.72); }
+html:root .mon-card-dexnum { font-size: 8px; color: rgba(244,236,216,.8); }
+html:root .blender-hint, html:root .smoothie-hint { color: rgba(244,236,216,.85); }
+html:root .section-tabs button:not([aria-current]) { color: rgba(244,236,216,.88); }
+@media (min-width: 768px) and (min-height: 760px) {
+  html:root #screen-timer .controls-group { padding-bottom: 22px; }
+}
+/* a soft shade behind the page links, so they read over the clouds */
+html:root .app-viewport > .app-header { position: relative; }
+html:root .app-viewport > .app-header::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  top: 0; bottom: -28px; left: 50%; width: 100vw; margin-left: -50vw;
+  background: linear-gradient(rgba(8,30,20,.82), rgba(8,30,20,.62) 55%, transparent);
+}
+html:root body.run-focus .app-viewport > .app-header::before { background: linear-gradient(rgba(40,6,6,.7), rgba(40,6,6,.45) 55%, transparent); }

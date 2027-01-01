@@ -829,7 +829,7 @@ if (btnSettings && settingsMenu) {
   settingsMenu.addEventListener('click', e => {
     // Rows that open a modal of their own get out of the way first; the rest
     // (sound toggle, notifications, the Discord link) leave the menu up.
-    if (e.target.closest('#btn-signup, #btn-history')) closeSettingsMenu();
+    if (e.target.closest('#btn-signup, #btn-history, #btn-spawn-help')) closeSettingsMenu();
     else e.stopPropagation();
   });
   window.addEventListener('resize', () => { if (!settingsMenu.hidden) positionSettingsMenu(); });
@@ -1211,39 +1211,12 @@ function savePalExp(speciesId, delta) {
   return { leveled, evolved, reoffer, fromMon, toMon, newLevel: level };
 }
 
-// The companion's level ring: a 17x17 pixel-art circle, one SVG square per
-// sprite pixel, filling clockwise from the top with XP toward the next level.
-// Colours are classes (style-v3.css) so focus mode can recolour them.
-function drawLevelRing(frac) {
-  const svg = document.getElementById('companion-ring-art');
-  if (!svg) return;
-  const C = 8;
-  let cells = '';
-  for (let y = 0; y < 17; y++) {
-    for (let x = 0; x < 17; x++) {
-      const d = Math.hypot(x - C, y - C);
-      if (d > 8.4) continue;
-      let turn = Math.atan2(x - C, C - y) / (2 * Math.PI);
-      if (turn < 0) turn += 1;
-      let cls = 'ring-line';
-      if (d <= 4.6) cls = 'ring-face';
-      else if (d > 5.4 && d <= 7.4) {
-        cls = turn >= frac ? 'ring-track'
-            : d > 6.5 && y < C ? 'ring-lit' : 'ring-fill';
-      }
-      cells += `<rect class="${cls}" x="${x}" y="${y}" width="1" height="1"/>`;
-    }
-  }
-  svg.innerHTML = cells;
-}
-
 // Refresh the companion area (name, pal level, canvas colours) from localStorage.
 // Called after any change to the active companion or its pal level.
 function updateCompanionDisplay() {
   const activeId = parseInt(localStorage.getItem('pm_active') || '0', 10);
   if (!activeId || typeof MONS === 'undefined') {
     const nameEl = document.getElementById('companion-name');
-    const metaEl = document.querySelector('.companion-meta');
     if (nameEl) {
       // No companion yet: the rotating silhouette teaser stands on its own,
       // no caption (the "how to catch" explainer lives in the ? popup) —
@@ -1252,9 +1225,13 @@ function updateCompanionDisplay() {
       // already styled for.
       const hint = firstCatchHint();
       nameEl.textContent = hint;
+      delete nameEl.dataset.name;
       nameEl.classList.toggle('is-prompt', !!hint);
     }
-    if (metaEl) metaEl.style.visibility = 'hidden';
+    const cv = document.getElementById('companion-canvas');
+    cv.removeAttribute('role');
+    cv.removeAttribute('tabindex');
+    cv.setAttribute('aria-label', T('Your Pomomon companion'));
     if (typeof CompanionCanvas !== 'undefined') CompanionCanvas.clearMon();
     return;
   }
@@ -1262,35 +1239,26 @@ function updateCompanionDisplay() {
   if (nameElActive) nameElActive.classList.remove('is-prompt');
   const mon = MONS.find(m => m.id === activeId);
   if (!mon) return;
-  document.querySelector('.companion-meta').style.visibility = '';
   const level = parseInt(localStorage.getItem('pm_active_pal_level') || '1', 10);
   const shiny = localStorage.getItem('pm_active_shiny') === '1';
   const dark  = localStorage.getItem('pm_active_dark') === '1';
   const stage = typeof getMonStage === 'function'
     ? getMonStage(mon, level, activeEvoDeclined()) : mon;
   const nameEl = document.getElementById('companion-name');
-  const lvlEl  = document.getElementById('companion-level');
-  if (nameEl) nameEl.textContent = stage.name;
-  if (lvlEl)  lvlEl.textContent  = level;
-
-  // XP toward the next pal level — mirrors the player's readout in the stats
-  // strip. savePalExp() calls back here, so the numbers update on every gain.
-  const exp    = parseInt(localStorage.getItem('pm_active_pal_exp') || '0', 10);
-  const needed = palExpThreshold(level);
-  const curEl  = document.getElementById('companion-xp-cur');
-  const maxEl  = document.getElementById('companion-xp-max');
-  if (curEl) curEl.textContent = exp;
-  if (maxEl) maxEl.textContent = needed;
-  const maxed = level >= 100;   // PAL_MAX in savePalExp(): nothing left to earn
-  drawLevelRing(maxed ? 1 : Math.min(1, exp / needed));
-  const ringBtn = document.getElementById('btn-companion-level');
-  if (ringBtn) {
-    // The ring shows a bare number, so the tooltip and label spell it out.
-    const readout = `LV ${level} · ${maxed ? T('MAX LEVEL') : `${exp} / ${needed} XP`}`;
-    ringBtn.title = readout;
-    ringBtn.setAttribute('aria-label', `${T('View companion details')}, ${readout}`);
-    ringBtn.classList.toggle('is-long', level > 99);
+  if (nameEl) {
+    // The level is a small second line of the floating name. dataset.name is
+    // the name alone: sizeMonName (game.js) fits the letters to that.
+    const lv = document.createElement('span');
+    lv.className = 'name-lv';
+    lv.textContent = T('LV {n}', { n: level });
+    nameEl.dataset.name = stage.name;
+    nameEl.replaceChildren(stage.name + ' ', lv);
   }
+  // The mon is the button that opens its own card, by mouse or keyboard.
+  const cv = document.getElementById('companion-canvas');
+  cv.setAttribute('role', 'button');
+  cv.tabIndex = 0;
+  cv.setAttribute('aria-label', `${T('View companion details')}, ${stage.name}, ${T('LV {n}', { n: level })}`);
 
   if (typeof CompanionCanvas !== 'undefined') CompanionCanvas.setMon({ ...stage, shiny, dark });
 }
@@ -1351,16 +1319,12 @@ Collection.init();
 document.getElementById('btn-go-mymons').addEventListener('click', () => showScreen('mymons'));
 document.getElementById('btn-go-timer')?.addEventListener('click', () => showScreen('timer'));
 document.getElementById('btn-go-dex')?.addEventListener('click', () => showScreen('dex'));
-document.getElementById('btn-companion-level')?.addEventListener('click', () => {
-  if (typeof Collection !== 'undefined') Collection.openActiveMonDetail();
-});
-
-// Clicking the companion itself opens the same detail card as its LV badge.
+// Clicking the companion itself opens its detail card.
 // Hit-tested against the canvas's own pixels (the ground is a separate <img>,
 // so anything opaque here is the mon or its sparkles) rather than the whole
 // 200x200 box, which is mostly empty sky. A few px of slack so a click on a
-// thin edge or a gap between limbs still counts. The LV button stays the
-// keyboard route; this is a pointer shortcut.
+// thin edge or a gap between limbs still counts. Enter or Space on the focused
+// canvas does the same.
 (() => {
   const cv = document.getElementById('companion-canvas');
   if (!cv) return;
@@ -1382,6 +1346,11 @@ document.getElementById('btn-companion-level')?.addEventListener('click', () => 
   };
   cv.addEventListener('click', (e) => {
     if (onSprite(e) && typeof Collection !== 'undefined') Collection.openActiveMonDetail();
+  });
+  cv.addEventListener('keydown', (e) => {
+    if ((e.key !== 'Enter' && e.key !== ' ') || cv.getAttribute('role') !== 'button') return;
+    e.preventDefault();
+    if (typeof Collection !== 'undefined') Collection.openActiveMonDetail();
   });
   cv.addEventListener('mousemove', (e) => { cv.style.cursor = onSprite(e) ? 'pointer' : ''; });
   cv.addEventListener('mouseleave', () => { cv.style.cursor = ''; });
@@ -1607,7 +1576,17 @@ function sizePhoneTimer() {
 // Wild mon: the picture is as big as the space between the words allows.
 function sizePhoneWild() {
   if (!document.getElementById('encounter-overlay').classList.contains('active')) return;
-  if (!portraitSmall.matches && !sidewaysPhone.matches) return;
+  if (!portraitSmall.matches && !sidewaysPhone.matches) {
+    // Big window: tell the stylesheet how tall everything but the picture is,
+    // plus 100px for the two lines a catch adds, so NEXT stays on screen.
+    // Left alone after the catch, or the picture would change size.
+    const wrap = document.querySelector('.encounter-controls-wrap');
+    if (document.getElementById('encounter-controls').classList.contains('postcatch')) return;
+    setRootPx('--wild-rest', Math.ceil(wrap.getBoundingClientRect().bottom
+      + document.getElementById('encounter-overlay').scrollTop
+      - document.querySelector('.encounter-stage').offsetHeight + 100));
+    return;
+  }
   const arena = document.querySelector('.encounter-arena');
   const stage = document.querySelector('.encounter-stage');
   const a = innerBox(arena);
@@ -1619,15 +1598,9 @@ function sizePhoneWild() {
   const gap = parseFloat(getComputedStyle(arena).rowGap) || 0;
   let used = 0;
   for (const c of arena.children) if (c !== stage && c.offsetHeight) used += c.offsetHeight + gap;
-  const bar = document.querySelector('.encounter-topbar');
-  const h = a.h - Math.max(used, 60) - bar.offsetHeight - 8;
+  const h = a.h - Math.max(used, 60) - parseFloat(getComputedStyle(stage).paddingTop) - 8;
   const width = Math.floor(Math.max(150, Math.min(window.innerWidth * 1.12, h * 480 / 380, 600)));
   setRootPx('--EW', width);
-  // Level and type sit right under the headline, inside the side margins.
-  setRootPx('--TW', Math.min(width, a.w));
-  setRootPx('--TY', 0);
-  const msg = document.querySelector('.encounter-msg').getBoundingClientRect();
-  setRootPx('--TY', Math.round(msg.bottom + 8 - bar.getBoundingClientRect().top));
 }
 
 // The card after a catch (and from the Pomodex): the mon takes what's left.
@@ -1846,9 +1819,11 @@ syncModeLabels();
 // breakpoint).
 (() => {
   const CHAINS = [
-    { kind: 'panel', root: '#screen-timer .companion-wrap', layers: ['.panel-rail', '.companion-area'] },
     { kind: 'panel', root: '#screen-timer .combined-timer-wrap', layers: ['.panel-rail', '.panel-plate'] },
     { kind: 'panel', root: '.stats-strip', layers: ['.panel-rail', '.panel-plate'] },
+    { kind: 'panel', root: '.grid-frame', layers: ['.panel-rail', '.panel-plate'] },
+    { kind: 'panel', root: '.zone-frame', layers: ['.panel-rail', '.blender-drop, .smoothie-box'] },
+    { kind: 'panel', root: '.encounter-controls-wrap', layers: ['.panel-rail', '.encounter-controls'] },
     { kind: 'inner', root: '#screen-timer .btn-shadow', layers: ['.pxb', 'button'] },
     { kind: 'inner', root: '.stats-strip .stat-frame', layers: ['.stat-item'] },
   ];
@@ -1954,6 +1929,11 @@ syncModeLabels();
   }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   new MutationObserver(rebuild).observe(document.getElementById('screen-timer'),
     { attributes: true, subtree: true, attributeFilter: ['disabled', 'aria-disabled'] });
+  // A box can only be copied while it is on screen, so build again whenever a
+  // screen or the wild mon opens.
+  const shown = new MutationObserver(rebuild);
+  document.querySelectorAll('.screen, #encounter-overlay')
+    .forEach(el => shown.observe(el, { attributes: true, attributeFilter: ['class'] }));
   window.addEventListener('resize', rebuild);
   // The panels settle after load (fonts, the sprite scale), and the screen
   // centres them, so a size change in either one, or in the screen, moves the

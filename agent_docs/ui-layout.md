@@ -51,9 +51,8 @@ spawn-info, blender-confirm.
 ## Design Language (buttons & badges)
 
 - **Pixel-staircase `clip-path` corners.** v3 redefines the notch tokens with
-  2px steps (finer): `--pixel-clip` (deep, panels), `--pixel-clip-sm`,
-  `--pixel-clip-xs` (shallow — buttons, LV badges, most chips),
-  `--pixel-clip-2xs` (near-square — stat tiles, type badges, strip).
+  2px steps (finer): `--pixel-clip` (boxes) is square; `-sm`, `-xs` and `-2xs`
+  (buttons, badges, tiles) are all the same single-pixel notch.
 - **Two button colours only**: amber `var(--gold)` (`#e5ac35` in v3) = primary
   (START, POMODEX, THROW!, GOT IT!, BLEND IT!, active tab); a translucent
   dark-green `var(--btn-dark)` with a thin lit/​shaded edge = secondary (FOCUS
@@ -72,15 +71,16 @@ spawn-info, blender-confirm.
 ## Timer Screen
 
 Companion panel (`.pxb-panel > .panel-rail > .companion-area`):
-- `?` help button top-right → opens the spawn-info modal (catch rarity odds
-  NORMAL 94% / DARK 5% / SHINY 1%, blender-confirm-styled).
-- `.companion-meta` sits top-left, out over the panel clear of the sprite: the
-  level ring (`.companion-ring`, a real `<button>`, opens the companion's detail
-  card). The number is the level; the rim fills clockwise with XP toward the
-  next one. `drawLevelRing()` in app.js builds it as SVG squares, and game.js
-  publishes `--ring-px` so it matches the `?` button's size. Its tooltip and
-  aria-label spell out "LV n · x / y XP". Hidden on phones (both
-  orientations); tapping the mon opens the same card there.
+- No visible box (owner's pick, 2027-01-01): the mon stands in the forest. The
+  panel elements remain for layout only.
+- "How catching works" (`#btn-spawn-help`) is a row in the settings menu; there
+  is no `?` button on the panel. It opens the spawn-info modal (catch rarity
+  odds NORMAL 94% / DARK 5% / SHINY 1%).
+- The level is a small gold second line of the floating name (`.name-lv`), on
+  the wild mon screen too. `data-name` on the name element holds the name
+  alone; game.js sizes the letters to that. Names are plain floating text with
+  a dark pixel edge, never on a plate. Clicking the mon, or Enter on the
+  focused canvas, opens its detail card. The XP ring is gone.
 - `companion-stage` (200px canvas + ground PNG behind): the mon bobs
   `sin(frame/22) * 6` with **no squish** (matches encounter/catch screens).
 - Floating mon name overlays the stage just above the mon's head — positioned
@@ -97,13 +97,12 @@ POMODEX. Focus duration persists (`pm_focus_mins`, clamp 5–90).
 
 Full-screen. Layout top→bottom:
 1. Same logo + tagline as the main page.
-2. **Arena panel** (`.encounter-arena`, `--panel-bg` + `--pixel-clip`,
-   max-width 560px): headline "A WILD MON APPEARED!", then a 3-column topbar —
-   LVL pill (left) · rarity slot (centre: SHINY/DARK only, empty for normal) ·
-   type badge (right); each pinned to its grid column so hiding rarity never
-   shifts the type. Below: `encounter-stage` (480×380 canvas) with the
-   floating bobbing mon name (hidden until the sprite size is known, then
-   positioned above the head — no flash).
+2. **Arena** (`.encounter-arena`, no visible box): headline "A WILD MON
+   APPEARED!" on a solid plate, with SHINY/DARK/RARE above it. Below:
+   `encounter-stage` with the floating bobbing name and its level line (hidden
+   until the sprite size is known). No type badge here. On big windows the
+   canvas is up to 640px; `--wild-sky` (game.js) and `--wild-rest` (app.js)
+   size it so a tall mon's name clears the headline and NEXT stays on screen.
 3. **Controls panel** (`.encounter-controls`, same three-layer plate frame):
    THROW! (amber) / RUN AWAY (dark), equal width (`flex: 1 1 0`, max 240px).
    Post-catch swaps to **NEXT / INFO / SHARE** (NEXT resolves the encounter,
